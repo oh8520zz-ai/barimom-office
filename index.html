@@ -1213,8 +1213,12 @@
     setOnline(true);
   }
 
+  var refreshWaiters = [];
+
   function refreshAll() {
-    if (refreshing) return Promise.resolve();
+    if (refreshing) {
+      return new Promise(function (resolve) { refreshWaiters.push(resolve); });
+    }
     refreshing = true;
     var seeded = false;
     return Promise.all([apiGet('stats'), apiGet('messages'), apiGet('tasks')])
@@ -1236,7 +1240,12 @@
         refreshing = false;
       })
       .then(function () {
-        if (seeded) return refreshAll();
+        if (!seeded && !refreshWaiters.length) return;
+        var waiters = refreshWaiters;
+        refreshWaiters = [];
+        return refreshAll().then(function () {
+          waiters.forEach(function (resolve) { resolve(); });
+        });
       });
   }
 
