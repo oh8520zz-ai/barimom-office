@@ -54,13 +54,10 @@
     if (c == null) return "";
     var k = (typeof c === "string") ? c : (c.k || "keep");
     var inner = (typeof c === "object" && c.n != null) ? c.n : "";
-    var attrs = "";
-    if (typeof c === "object") {
-      if (c.act) attrs += ' data-act="' + c.act + '"';
+    if (typeof c === "object" && c.act) {
+      var attrs = ' data-act="' + c.act + '"';
       if (c.i != null) attrs += ' data-i="' + c.i + '"';
       if (c.extra) attrs += " " + c.extra;
-    }
-    if (attrs) {
       return '<button type="button" class="tf-dot ' + k + '"' + attrs + ">" + inner + "</button>";
     }
     return '<span class="tf-dot ' + k + '">' + inner + "</span>";

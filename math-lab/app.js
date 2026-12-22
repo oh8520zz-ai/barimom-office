@@ -100,7 +100,16 @@
     { id: "frac", label: "🍕 분수" }
   ];
 
+  function updateAccent() {
+    var app = $("app");
+    if (!app) return;
+    app.dataset.track = state.track;
+    var accentKey = state.track === "basic" ? "basic" : (state.tab === "quiz" ? state.quiz.g3Topic : (state.tab === "days" ? (state.daysGroup === "g3div" ? "div" : state.daysGroup === "g3frac" ? "frac" : "mul") : state.g3Topic));
+    app.dataset.topic = accentKey;
+  }
+
   function renderLab() {
+    updateAccent();
     var view = $("view-lab");
     if (state.track === "basic") {
       if (BASIC_MODULE_IDS.indexOf(state.basicLab) < 0) state.basicLab = "b-teen";
@@ -820,6 +829,7 @@
   }
 
   function renderQuiz() {
+    updateAccent();
     ensureQuiz();
     var view = $("view-quiz");
     var q = quizRuntime.q;
@@ -974,6 +984,7 @@
   }
 
   function renderDays() {
+    updateAccent();
     var view = $("view-days");
     var group = currentDaysGroup();
     var list = DATA.days[group];
@@ -1314,11 +1325,7 @@
 
   function render() {
     var app = $("app");
-    if (app) {
-      app.dataset.track = state.track;
-      var accentKey = state.track === "basic" ? "basic" : (state.tab === "quiz" ? state.quiz.g3Topic : (state.tab === "days" ? (state.daysGroup === "g3div" ? "div" : state.daysGroup === "g3frac" ? "frac" : "mul") : state.g3Topic));
-      app.dataset.topic = accentKey;
-    }
+    if (app) updateAccent();
     qsa(".track-btn").forEach(function (b) {
       var on = b.dataset.track === state.track;
       b.classList.toggle("active", on);
