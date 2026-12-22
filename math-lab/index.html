@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>그림 수학 실험실</title>
+  <meta name="description" content="눈으로 보고 손으로 만지는 초등·유치원 그림 수학 웹앱 — 십몇 + 몇, 곱셈, 나눗셈, 분수">
+  <meta name="theme-color" content="#FFF9F0">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="수학 실험실">
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div id="app" data-track="basic">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">🧮</div>
+        <div class="brand-text">
+          <h1 class="brand-title">그림 수학 실험실</h1>
+          <p class="brand-sub">눈으로 보고 손으로 만지는 수학</p>
+        </div>
+      </div>
+      <button id="syncBtn" class="sync-pill" type="button" aria-label="닉네임과 PIN으로 기기 간 동기화">
+        <span id="syncDot" class="sync-dot" aria-hidden="true"></span>
+        <span id="syncLabel">☁️ 동기화</span>
+      </button>
+    </header>
+
+    <div class="control-deck">
+      <div class="track-switch" id="trackSwitch" role="tablist" aria-label="학습 코스">
+        <button class="track-btn" data-track="basic" role="tab" type="button" aria-selected="true">
+          <span class="track-emoji" aria-hidden="true">🌱</span>
+          <span class="track-name">기초</span>
+          <span class="track-age">6~7세 · 십몇 + 몇</span>
+        </button>
+        <button class="track-btn" data-track="g3" role="tab" type="button" aria-selected="false">
+          <span class="track-emoji" aria-hidden="true">🚀</span>
+          <span class="track-name">초3</span>
+          <span class="track-age">곱셈 · 나눗셈 · 분수</span>
+        </button>
+      </div>
+
+      <nav class="tabbar" id="tabbar" role="tablist" aria-label="활동">
+        <button class="tab-btn" data-tab="lab" role="tab" type="button" aria-selected="true"><span aria-hidden="true">🧪</span>실험실</button>
+        <button class="tab-btn" data-tab="quiz" role="tab" type="button" aria-selected="false"><span aria-hidden="true">🎯</span>퀴즈</button>
+        <button class="tab-btn" data-tab="days" role="tab" type="button" aria-selected="false"><span aria-hidden="true">📅</span>30일 진도</button>
+        <button class="tab-btn" data-tab="concepts" role="tab" type="button" aria-selected="false"><span aria-hidden="true">💡</span>개념 정리</button>
+      </nav>
+    </div>
+
+    <main id="main">
+      <section id="view-lab" class="view" aria-label="실험실"></section>
+      <section id="view-quiz" class="view" aria-label="퀴즈" hidden></section>
+      <section id="view-days" class="view" aria-label="30일 진도" hidden></section>
+      <section id="view-concepts" class="view" aria-label="개념 정리" hidden></section>
+    </main>
+
+    <footer class="footnote">
+      <span>🧮 그림 수학 실험실</span>
+      <span>기록은 이 기기에 자동 저장되고, 원하면 ☁️ 닉네임 + PIN으로 폰과 아이패드를 이어요.</span>
+    </footer>
+  </div>
+
+  <div id="syncModal" class="modal" hidden role="dialog" aria-modal="true" aria-labelledby="syncTitle">
+    <div class="modal-card">
+      <button type="button" class="modal-x" id="syncClose" aria-label="닫기">✕</button>
+      <h2 id="syncTitle">☁️ 기기끼리 이어서 하기</h2>
+      <p class="modal-desc">닉네임과 4자리 PIN을 정하면 폰과 아이패드가 같은 진도와 퀴즈 기록을 나눠 써요. 인터넷이 없을 때도 이 기기에는 그대로 저장돼요.</p>
+      <label class="field"><span>닉네임</span>
+        <input id="syncNick" type="text" maxlength="12" autocomplete="off" placeholder="예: 별명">
+      </label>
+      <label class="field"><span>4자리 PIN</span>
+        <input id="syncPin" type="tel" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="0000">
+      </label>
+      <p class="sync-status" id="syncStatus">동기화가 꺼져 있어요 · 이 기기에만 저장돼요</p>
+      <div class="modal-actions">
+        <button id="syncStart" class="btn primary" type="button">동기화 시작</button>
+        <button id="syncNow" class="btn" type="button" disabled>지금 동기화</button>
+        <button id="syncOff" class="btn ghost" type="button" disabled>이 기기만 쓰기</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+
+  <script src="data.js"></script>
+  <script src="visuals.js"></script>
+  <script src="labs-basic.js"></script>
+  <script src="labs-g3.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="그림 수학 실험실 아이콘">
+  <rect width="512" height="512" rx="112" fill="#FFF6E6"/>
+  <rect x="38" y="38" width="436" height="436" rx="80" fill="#FFFFFF" stroke="#FFD37A" stroke-width="14"/>
+  <g fill="#FBF7F0" stroke="#EFE6D8" stroke-width="3">
+    <rect x="66" y="183" width="68" height="68" rx="16"/>
+    <rect x="144" y="183" width="68" height="68" rx="16"/>
+    <rect x="222" y="183" width="68" height="68" rx="16"/>
+    <rect x="300" y="183" width="68" height="68" rx="16"/>
+    <rect x="378" y="183" width="68" height="68" rx="16"/>
+    <rect x="66" y="261" width="68" height="68" rx="16"/>
+    <rect x="144" y="261" width="68" height="68" rx="16"/>
+    <rect x="222" y="261" width="68" height="68" rx="16"/>
+    <rect x="300" y="261" width="68" height="68" rx="16"/>
+    <rect x="378" y="261" width="68" height="68" rx="16"/>
+  </g>
+  <g fill="#2BB673">
+    <circle cx="100" cy="217" r="23"/>
+    <circle cx="178" cy="217" r="23"/>
+    <circle cx="256" cy="217" r="23"/>
+  </g>
+  <g fill="#FF9A3E">
+    <circle cx="334" cy="217" r="23"/>
+    <circle cx="412" cy="217" r="23"/>
+    <circle cx="100" cy="295" r="23"/>
+    <circle cx="178" cy="295" r="23"/>
+  </g>
+</svg>
