@@ -270,8 +270,8 @@
       else f2.push(null);
     }
     var hint = '<div class="hint-visual">' +
-      V.tenFrame(V.fillCells(10, "keep"), { label: "10", cls: "mini" }) +
-      V.tenFrame(f2, { label: "낱개", cls: "mini" }) + "</div>" +
+      V.tenFrame(V.fillCells(10, "keep"), { label: "10", cls: "mini", aria: "10 모형" }) +
+      V.tenFrame(f2, { label: "낱개", cls: "mini", aria: "낱개 모형" }) + "</div>" +
       '<div class="hint-line">10은 그대로 두고, 낱개 <b>' + ones + "개</b>와 <b>" + b + "개</b>를 모아 보세요!</div>";
     var ch = buildChoices(String(total), [String(ones + b), String(total + 1), String(total - 1), String(ones + b + 1), String(total + 2), String(ones)]);
     return {
@@ -292,9 +292,9 @@
     for (var i = 0; i < 10; i++) f2.push(i < ones ? { k: "keep" } : { k: "add" });
     for (var j = 0; j < 10; j++) f3.push(j < left ? { k: "add" } : null);
     var hint = '<div class="hint-visual">' +
-      V.tenFrame(V.fillCells(10, "keep"), { label: "10", cls: "mini" }) +
-      V.tenFrame(f2, { label: "20 완성!", cls: "mini" }) +
-      V.tenFrame(f3, { label: "남은 수", cls: "mini" }) + "</div>" +
+      V.tenFrame(V.fillCells(10, "keep"), { label: "10", cls: "mini", aria: "10 모형" }) +
+      V.tenFrame(f2, { label: "20 완성!", cls: "mini", aria: "20이 되는 10칸" }) +
+      V.tenFrame(f3, { label: "남은 수", cls: "mini", aria: "남은 낱개" }) + "</div>" +
       '<div class="hint-line">' + a + "에 <b>" + need + "</b>를 더하면 20! 20 + 남은 " + left + "개 = ?</div>";
     var ch = buildChoices(String(total), [String(ones + b), String(total - 10), String(total + 1), String(total - 1), String(need), String(total - 2)]);
     return {
@@ -316,7 +316,7 @@
       else if (i < a + b) cells.push({ k: "add" });
       else cells.push(null);
     }
-    var hint = '<div class="hint-visual">' + V.tenFrame(cells, { label: "10칸", cls: "mini" }) + "</div>" +
+    var hint = '<div class="hint-visual">' + V.tenFrame(cells, { label: "10칸", cls: "mini", aria: "10칸 텐프레임" }) + "</div>" +
       '<div class="hint-line">' + a + "개 초록 점에 " + b + "개 주황 점을 모으면 몇 개일까요?</div>";
     var ch = buildChoices(String(total), [String(total + 1), String(total - 1), String(Math.max(0, a - b)), String(a + b + 2), String(a)]);
     return { stem: stem, choices: ch.choices, answer: ch.answer, hint: hint, explain: a + " + " + b + " = " + total };
@@ -335,7 +335,7 @@
       else if (i < a) cells.push({ k: "hit" });
       else cells.push(null);
     }
-    var hint = '<div class="hint-visual">' + V.tenFrame(cells, { label: "10칸", cls: "mini" }) + "</div>" +
+    var hint = '<div class="hint-visual">' + V.tenFrame(cells, { label: "10칸", cls: "mini", aria: "10칸 텐프레임" }) + "</div>" +
       '<div class="hint-line">남은 초록 점을 세어 보세요. ' + a + "개 중 " + b + "개는 ✕!</div>";
     var ch = buildChoices(String(total), [String(total + 1), String(total - 1), String(a), String(b), String(total + 2), String(Math.max(0, total - 2))]);
     return { stem: stem, choices: ch.choices, answer: ch.answer, hint: hint, explain: a + " − " + b + " = " + total };
@@ -367,8 +367,8 @@
       ? "낱개 " + ones + "개에서 먼저 빼고, 모자란 " + fromTen + "개는 10에서 빼요. 10 − " + fromTen + " = ?"
       : "낱개 " + ones + "개에서 " + b + "개를 빼요. " + ones + " − " + b + " = ?";
     var hint = '<div class="hint-visual">' +
-      V.tenFrame(f1, { label: "10", cls: "mini" }) +
-      V.tenFrame(f2, { label: "낱개", cls: "mini" }) + "</div>" +
+      V.tenFrame(f1, { label: "10", cls: "mini", aria: "10 모형" }) +
+      V.tenFrame(f2, { label: "낱개", cls: "mini", aria: "낱개 모형" }) + "</div>" +
       '<div class="hint-line">' + hintText + "</div>";
     var ch = buildChoices(String(total), [String(total + 1), String(total - 1), String(total + 2), String(a + b - 10), String(Math.max(0, total - 2))]);
     return {

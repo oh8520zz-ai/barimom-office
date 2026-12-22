@@ -4,7 +4,7 @@
  * 그 밖의 같은 출처 파일은 캐시 우선 + 뒤에서 조용히 갱신.
  * Firebase 등 다른 출처 요청은 건드리지 않음.
  */
-var CACHE_NAME = "mathlab-v2";
+var CACHE_NAME = "mathlab-v3";
 var ASSETS = [
   "./",
   "./index.html",
@@ -24,7 +24,13 @@ var ASSETS = [
 self.addEventListener("install", function (event) {
   event.waitUntil(
     caches.open(CACHE_NAME).then(function (cache) {
-      return cache.addAll(ASSETS);
+      // HTTP 캐시(최대 10분)에 남은 옛 파일을 받지 않도록 cache: "reload"로 새로 받음
+      return Promise.all(ASSETS.map(function (url) {
+        return fetch(new Request(url, { cache: "reload" })).then(function (res) {
+          if (!res || !res.ok) throw new Error("precache failed: " + url);
+          return cache.put(url, res);
+        });
+      }));
     }).then(function () {
       return self.skipWaiting();
     })
