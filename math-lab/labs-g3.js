@@ -27,7 +27,8 @@
     name: "묶어 세기 (곱셈)",
     icon: "✖️",
     sub: "몇씩 몇 묶음인지 세고 자리별로 곱해요",
-    create: function (params) {
+    create: function (params, opts) {
+      opts = opts || {};
       var DIFFS = {
         ones: { label: "한 자리", min: 1, max: 9, def: 7 },
         tens: { label: "십의 자리", min: 10, max: 99, def: 24 },
@@ -66,13 +67,20 @@
           var revealed = step >= 2 || (step === 1 && g === 0);
           var body;
           if (revealed) {
-            body = V.blocksFor(a);
+            if (s.diff === "ones") {
+              var dotsMini = "";
+              for (var di = 0; di < a; di++) dotsMini += '<span class="mg-dot"></span>';
+              body = '<div class="mg-dotgrid" role="img" aria-label="' + a + '개">' + dotsMini + "</div>";
+            } else {
+              body = V.blocksFor(a, { visual: true });
+            }
           } else {
             body = '<div class="mg-q">?</div>';
           }
           groupsHTML += '<div class="mg-group' + (revealed ? " revealed" : " waiting") + '">' +
             '<div class="mg-group-title">' + (g + 1) + "번째 묶음</div>" +
             '<div class="mg-group-body">' + body + "</div>" +
+            (revealed ? '<div class="mg-group-count">' + a + "개</div>" : "") +
             "</div>";
         }
 
@@ -94,13 +102,14 @@
         } else {
           var rows = "";
           if (h) rows += '<div class="bd-row"><span class="tag v">백의 자리</span> ' + (h * 100) + " × " + b + " = <b>" + (h * 100 * b) + "</b></div>";
-          if (t) rows += '<div class="bd-row"><span class="tag t">십의 자리</span> ' + (t * 10) + " × " + b + " = <b>" + (t * 10 * b) + "</b></div>";
-          if (o) rows += '<div class="bd-row"><span class="tag o">일의 자리</span> ' + o + " × " + b + " = <b>" + (o * b) + "</b></div>";
+          if (t) rows += '<div class="bd-row"><span class="tag t">십의 자리</span> 10 바구니 ' + t + "개 × " + b + " = <b>" + (t * 10 * b) + "</b></div>";
+          if (o) rows += '<div class="bd-row"><span class="tag o">일의 자리</span> 낱개 ' + o + "개 × " + b + " = <b>" + (o * b) + "</b></div>";
           var parts = [];
           if (h) parts.push(h * 100 * b);
           if (t) parts.push(t * 10 * b);
           if (o) parts.push(o * b);
-          rows += '<div class="bd-row total">' + parts.join(" + ") + " = <b>" + total + "</b></div>";
+          if (parts.length > 1) rows += '<div class="bd-row total">' + parts.join(" + ") + " = <b>" + total + "</b></div>";
+          rows += '<div class="hint-line">한 묶음 = ' + a + "개 → " + (h ? "100 블록 " + h + "개 · " : "") + (t ? "10 바구니 " + t + "개 · " : "") + (o ? "낱개 " + o + "개" : "") + "</div>";
           breakdown = rows;
         }
 
@@ -163,9 +172,12 @@
           else s.a = 102 + Math.floor(Math.random() * 800);
           s.step = 0;
         } else if (act === "setStep") {
-          s.step = Number(el.dataset.step);
+          var ns = Number(el.dataset.step);
+          if (ns === 3 && s.step !== 3 && opts.chime) opts.chime();
+          s.step = ns;
         } else if (act === "nextStep") {
           s.step = Math.min(3, s.step + 1);
+          if (s.step === 3 && opts.chime) opts.chime();
         }
         return html();
       }
@@ -1257,6 +1269,256 @@
           var groups = (s.w * s.b) / s.a;
           s.step = Math.min(groups, s.step + 1);
         }
+        return html();
+      }
+
+      return { html: html, onClick: onClick };
+    }
+  };
+
+  /* ───────────────────────── g3-box : 어떤 수 □ (초3 · 곱셈/나눗셈) ─────────────────────────
+   * 5 × □ = 35 / □ × 7 = 42 / 36 ÷ □ = 6 / □ ÷ 4 = 8
+   * '접시에 점 쌓기' 또는 '배열 격자 한 줄씩 추가'로 □를 찾는다.
+   */
+  LABS["g3-box"] = {
+    track: "g3",
+    topic: "mul",
+    name: "어떤 수 □",
+    icon: "🔎",
+    sub: "접시·격자에 묶음을 쌓으며 □ 자리를 찾아요",
+    create: function (params, opts) {
+      opts = opts || {};
+      var TYPES = [
+        { id: "mulR", label: "✖️ 5 × □" },
+        { id: "mulL", label: "✖️ □ × 7" },
+        { id: "divR", label: "➗ 36 ÷ □" },
+        { id: "divL", label: "➗ □ ÷ 4" }
+      ];
+      var PRESETS = [
+        { label: "5 × □ = 35", kind: "mulR", per: 5, total: 35 },
+        { label: "□ × 7 = 42", kind: "mulL", per: 7, total: 42 },
+        { label: "36 ÷ □ = 6", kind: "divR", per: 6, total: 36 },
+        { label: "□ ÷ 4 = 8", kind: "divL", per: 8, plates: 4 },
+        { label: "4 × □ = 32", kind: "mulR", per: 4, total: 32 },
+        { label: "□ × 6 = 54", kind: "mulL", per: 6, total: 54 },
+        { label: "48 ÷ □ = 8", kind: "divR", per: 8, total: 48 },
+        { label: "□ ÷ 6 = 7", kind: "divL", per: 7, plates: 6 }
+      ];
+      var s = { kind: "mulR", per: 5, total: 35, plates: 7, added: 0, view: "plate" };
+      if (params) {
+        if (params.kind) s.kind = params.kind;
+        if (params.per != null) s.per = params.per;
+        if (params.total != null) s.total = params.total;
+        if (params.plates != null) s.plates = params.plates;
+        if (params.view) s.view = params.view;
+      }
+
+      function norm() {
+        if (["mulR", "mulL", "divR", "divL"].indexOf(s.kind) < 0) s.kind = "mulR";
+        if (s.view !== "grid") s.view = "plate";
+        s.per = V.clamp(Math.round(s.per), 2, 9);
+        if (s.kind === "divL") {
+          s.plates = V.clamp(Math.round(s.plates), 2, 9);
+          s.plates = Math.min(s.plates, Math.floor(81 / s.per));
+        } else {
+          s.total = V.clamp(Math.round(s.total), s.per * 2, s.per * 9);
+          // total 이 per 로 나누어떨어지게
+          s.total = Math.round(s.total / s.per) * s.per;
+          s.total = V.clamp(s.total, s.per * 2, s.per * 9);
+          s.plates = s.total / s.per;
+        }
+        s.added = V.clamp(Math.round(s.added), 0, s.plates);
+      }
+
+      function randomFor(kind) {
+        var per = 2 + Math.floor(Math.random() * 8);   // 2~9
+        var q = 2 + Math.floor(Math.random() * 8);     // 2~9
+        s.kind = kind;
+        s.per = per;
+        if (kind === "divL") { s.plates = q; s.total = per * q; }
+        else { s.total = per * q; s.plates = q; }
+      }
+
+      function derive() {
+        var k = s.kind, d = {};
+        d.per = s.per;
+        d.platesGoal = s.plates;
+        d.total = s.per * s.plates;
+        d.unknown = (k === "divL") ? d.total : s.plates;   // □에 들어갈 답 (접시 수 또는 전체 수)
+        d.goalType = (k === "divL") ? "plates" : "total";
+        if (k === "mulR") {
+          d.title = "접시마다 " + s.per + "개씩! " + d.total + "개가 되려면 접시가 몇 개일까요?";
+          d.relation = d.total + " ÷ " + s.per + " = ";
+          d.check = s.per + " × " + s.plates + " = " + d.total;
+        } else if (k === "mulL") {
+          d.title = "한 접시에 " + s.per + "개씩! " + d.total + "개가 되려면 접시가 몇 개일까요?";
+          d.relation = d.total + " ÷ " + s.per + " = ";
+          d.check = s.plates + " × " + s.per + " = " + d.total;
+        } else if (k === "divR") {
+          d.title = d.total + "개를 한 접시에 " + s.per + "개씩 담았어요. 접시는 몇 개일까요?";
+          d.relation = d.total + " ÷ " + s.per + " = ";
+          d.check = d.total + " ÷ " + s.plates + " = " + s.per;
+        } else {
+          d.title = "한 접시에 " + s.per + "개씩 " + s.plates + "접시! 모두 몇 개일까요?";
+          d.relation = s.per + " × " + s.plates + " = ";
+          d.check = d.total + " ÷ " + s.plates + " = " + s.per;
+        }
+        return d;
+      }
+
+      function plateHTML(per, idx) {
+        var dots = "";
+        for (var i = 0; i < per; i++) dots += '<span class="gb-dot"></span>';
+        return '<div class="gb-plate fresh" aria-label="' + (idx + 1) + '번째 접시 ' + per + '개">' +
+          '<div class="gb-plate-dots">' + dots + '</div>' +
+          '<div class="gb-plate-num">' + (idx + 1) + '번째 · ' + per + '개</div>' +
+          "</div>";
+      }
+
+      function html() {
+        norm();
+        var d = derive();
+        var per = d.per, goal = d.platesGoal, added = s.added;
+        var solved = added === goal;
+        var currentTotal = added * per;
+        var curShown = (d.goalType === "plates") ? added : currentTotal;
+        var targetShown = (d.goalType === "plates") ? goal : d.total;
+        var pct = Math.round((curShown / targetShown) * 100);
+
+        // 수식
+        var boxShown, boxCls = "eq-box";
+        if (s.kind === "divL") {
+          boxShown = added === 0 ? "?" : String(currentTotal);
+          boxCls += solved ? " show" : (added > 0 ? " partial" : "");
+        } else {
+          boxShown = added === 0 ? "?" : String(added);
+          boxCls += solved ? " show" : (added > 0 ? " partial" : "");
+        }
+        var boxHTML = '<span class="' + boxCls + '" aria-label="어떤 수">' + boxShown + "</span>";
+        function num(t, cls) { return '<span class="eq-num' + (cls ? " " + cls : "") + '">' + t + "</span>"; }
+        function op(t) { return '<span class="eq-op">' + t + "</span>"; }
+        var eqInner;
+        if (s.kind === "mulR") eqInner = num(per, "v") + op("×") + boxHTML + op("=") + num(d.total, "");
+        else if (s.kind === "mulL") eqInner = boxHTML + op("×") + num(per, "o") + op("=") + num(d.total, "");
+        else if (s.kind === "divR") eqInner = num(d.total, "") + op("÷") + boxHTML + op("=") + num(per, "o");
+        else eqInner = boxHTML + op("÷") + num(goal, "o") + op("=") + num(per, "v");
+
+        // 접시 또는 격자
+        var board = "";
+        if (s.view === "plate") {
+          var plates = "";
+          for (var i = 0; i < added; i++) plates += plateHTML(per, i);
+          if (!solved) {
+            plates += '<button type="button" class="gb-add-plate" data-act="addPlate" aria-label="한 접시 추가">' +
+              '<span class="gb-plus">+</span><span class="gb-add-txt">한 접시 추가<br><small>' + per + '개씩</small></span></button>';
+          }
+          board = '<div class="gb-plates">' + plates + "</div>";
+        } else {
+          var rowsHtml = "";
+          for (var r = 0; r < added; r++) {
+            var rowDots = "";
+            for (var c = 0; c < per; c++) rowDots += '<span class="gb-gdot"></span>';
+            rowsHtml += '<div class="gb-grow fresh" aria-label="' + (r + 1) + '줄">' +
+              '<span class="gb-grow-tag">' + (r + 1) + '줄</span><span class="gb-grow-dots">' + rowDots + "</span></div>";
+          }
+          for (var r2 = added; r2 < goal; r2++) {
+            rowsHtml += '<div class="gb-grow ghost"><span class="gb-grow-tag">?줄</span><span class="gb-grow-dots">' +
+              '<span class="gb-gq">?</span></span></div>';
+          }
+          board = '<div class="gb-grid-rows" style="--per:' + per + '">' + rowsHtml + "</div>";
+        }
+
+        // 게이지
+        var gauge = '<div class="gb-gauge">' +
+          '<div class="gb-gauge-head"><span class="gb-gauge-label">' + (d.goalType === "plates" ? "지금까지 접시" : "지금까지 모두") +
+          '</span><span class="gb-gauge-now">' + curShown + "개</span>" +
+          '<span class="gb-gauge-target">목표 ' + targetShown + (d.goalType === "plates" ? "접시" : "개") + '</span></div>' +
+          '<div class="gb-gauge-bar" role="progressbar" aria-valuemin="0" aria-valuemax="' + targetShown + '" aria-valuenow="' + curShown + '"><span style="width:' + pct + '%"></span></div>' +
+          '<div class="gb-gauge-steps">' + (d.goalType === "plates" ?
+            "접시 " + added + " / " + goal + " · 한 접시 = " + per + "개" :
+            "한 접시 = " + per + "개 → 지금 " + curShown + "개 / " + d.total + "개") + "</div>" +
+          "</div>";
+
+        var addBtnBig = (solved || s.view === "plate") ? "" :
+          '<div class="gb-quick">' +
+            '<button type="button" class="btn gb-add-btn" data-act="addPlate">＋ 한 줄 추가 (' + per + '개)</button>' +
+          "</div>";
+
+        var relation = '<div class="eq-strip box-rel"><span class="tag t">거꾸로 계산</span> ' + d.relation +
+          (solved ? '<b>' + d.unknown + "</b>" : "?") + "</div>";
+
+        var breakdown;
+        if (solved) {
+          breakdown = '<div class="solved-banner">🎉 딱 맞았다! <b>' + d.check + "</b> · □ = " + d.unknown + "</div>" +
+            '<div class="hint-line">' + d.relation + "<b>" + d.unknown + "</b> → □ 자리에 " + d.unknown + "이 들어가요!</div>";
+        } else {
+          breakdown = '<div class="hint-line">' + d.title + "</div>" +
+            '<div class="hint-line"><span class="tag t">힌트</span> ' + d.relation + "? → " + (d.goalType === "plates" ? "한 접시씩 " + goal + "접시까지!" : "한 접시씩 쌓아 " + d.total + "개를 만들어요!") + "</div>";
+        }
+
+        var stepIdx = solved ? 2 : (added > 0 ? 1 : 0);
+        var steps = V.stepBar([
+          { label: "처음", act: "reset" },
+          { label: "① 한 접시 추가", act: "addPlate" },
+          { label: "다 채우기", act: "fillAll" }
+        ], stepIdx);
+
+        var typeChips = TYPES.map(function (t) {
+          return V.chip(t.label, "setKind", { kind: t.id }, s.kind === t.id);
+        }).join("");
+        var viewChips = V.chip("🍽️ 접시로 보기", "setView", { view: "plate" }, s.view === "plate") +
+          V.chip("🔲 격자로 보기", "setView", { view: "grid" }, s.view === "grid");
+        var presetHTML = PRESETS.map(function (p) {
+          var act = s.kind === p.kind && s.per === p.per &&
+            (p.kind === "divL" ? s.plates === p.plates : s.total === p.total);
+          return V.chip(p.label, "preset", p, act);
+        }).join("");
+
+        return '<div class="lab-mod gbox-mod">' +
+          head("🔎", "어떤 수 □", "접시에 묶음을 쌓으며 곱셈·나눗셈의 □를 찾아요") +
+          '<div class="lab-controls">' +
+            '<div class="chip-row">' + typeChips +
+              '<button type="button" class="pil dice" data-act="random" aria-label="새 문제">🎲 새 문제</button>' +
+            "</div>" +
+            '<div class="chip-row">' + viewChips + "</div>" +
+            '<div class="chip-row">' + presetHTML + "</div>" +
+          "</div>" +
+          '<div class="stage">' +
+            '<div class="equation box-eq">' + eqInner + "</div>" +
+            gauge +
+            board + addBtnBig +
+            '<div class="breakdown">' + relation + breakdown + "</div>" +
+          "</div>" +
+          steps +
+        "</div>";
+      }
+
+      function onClick(act, el) {
+        var d = derive();
+        var goal = d.platesGoal;
+        var wasSolved = s.added >= goal;
+        if (act === "setKind") {
+          randomFor(el.dataset.kind);
+          s.added = 0;
+        } else if (act === "setView") {
+          s.view = el.dataset.view === "grid" ? "grid" : "plate";
+        } else if (act === "preset") {
+          s.kind = el.dataset.kind;
+          s.per = Number(el.dataset.per);
+          if (el.dataset.total != null) s.total = Number(el.dataset.total);
+          if (el.dataset.plates != null) s.plates = Number(el.dataset.plates);
+          s.added = 0;
+        } else if (act === "random") {
+          randomFor(s.kind);
+          s.added = 0;
+        } else if (act === "reset") {
+          s.added = 0;
+        } else if (act === "addPlate") {
+          if (s.added < goal) s.added++;
+        } else if (act === "fillAll") {
+          s.added = goal;
+        }
+        if (!wasSolved && s.added >= goal && opts.chime) opts.chime();
         return html();
       }
 

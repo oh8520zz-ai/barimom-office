@@ -24,7 +24,7 @@
 
     /* 2주차 */
     { d: 8, title: "10은 그대로, 낱개끼리 더하기", desc: "13 + 4 = 10 + (3 + 4) = 17", go: { module: "b-teen", params: { a: 13, b: 4, carry: false } } },
-    { d: 9, title: "합이 19~20 만들기", desc: "13+7, 14+6, 15+5, 16+4", go: { module: "b-teen", params: { a: 13, b: 7, carry: false } } },
+    { d: 9, title: "어떤 수 □ 찾기 (더하기)", desc: "6 + □ = 11 → 11 − 6 = 5로 거꾸로!", go: { module: "b-box", params: { kind: "addR", a: 6, total: 11 } } },
     { d: 10, title: "그림 없이 머릿속으로 쪼개기", desc: "16 + 3 → 10 + 9 = 19", go: { module: "b-teen", params: { a: 16, b: 3, carry: false } } },
     { d: 11, title: "십몇 + 몇 스피드", desc: "막힘없이 5문제 도전!", go: { quizBasic: "teenAdd" } },
     { d: 12, title: "문장제 ①", desc: "사탕 13개에 4개를 더 받으면?", go: { module: "b-teen", params: { a: 13, b: 4, carry: false } } },
@@ -42,8 +42,8 @@
 
     /* 4주차 */
     { d: 22, title: "십몇 - 몇 집중", desc: "16 - 4, 18 - 6", go: { module: "b-sub", params: { total: 16, take: 4 } } },
-    { d: 23, title: "십몇 - 몇 (10 만들기)", desc: "13 - 5 = 13 - 3 - 2 = 8", go: { module: "b-sub", params: { total: 13, take: 5 } } },
-    { d: 24, title: "십몇 ± 몇 섞어 풀기 ①", desc: "더하기와 빼기를 번갈아", go: { quizBasic: "mix" } },
+    { d: 23, title: "어떤 수 □ 찾기 (빼기)", desc: "14 − □ = 9 → 14 − 9 = 5!", go: { module: "b-box", params: { kind: "subR", total: 14, b: 9 } } },
+    { d: 24, title: "어떤 수 □ 퀴즈", desc: "□ 자리에 들어갈 수를 찾아요", go: { quizBasic: "box" } },
     { d: 25, title: "십몇 ± 몇 섞어 풀기 ②", desc: "섞어서 10문제 도전", go: { quizBasic: "mix" } },
     { d: 26, title: "문장제 (뺄셈)", desc: "사탕 17개 중 5개를 먹으면?", go: { module: "b-sub", params: { total: 17, take: 5 } } },
     { d: 27, title: "문장제 (섞어서)", desc: "더하기와 빼기 문장제", go: { quizBasic: "mix" } },
@@ -67,7 +67,7 @@
     { d: 8, title: "몇십몇 × 몇 (1)", desc: "24 × 3: 십은 십끼리, 일은 일끼리", go: { module: "g3-mul-group", params: { diff: "tens", a: 24, b: 3 } } },
     { d: 9, title: "몇십몇 × 몇 (2)", desc: "32 × 2 연습", go: { module: "g3-mul-group", params: { diff: "tens", a: 32, b: 2 } } },
     { d: 10, title: "십 모형과 일 모형 나눠 곱하기", desc: "23 × 3 = 60 + 9", go: { module: "g3-mul-group", params: { diff: "tens", a: 23, b: 3 } } },
-    { d: 11, title: "곱셈식 세로로 쓰기", desc: "31 × 3을 묶음 그림으로", go: { module: "g3-mul-group", params: { diff: "tens", a: 31, b: 3 } } },
+    { d: 11, title: "어떤 수 □ 찾기 (곱셈)", desc: "5 × □ = 35 → 35 ÷ 5 = 7!", go: { module: "g3-box", params: { kind: "mulR", per: 5, total: 35 } } },
     { d: 12, title: "올림 없는 (두 자리) × (한 자리)", desc: "31 × 3", go: { module: "g3-mul-group", params: { diff: "tens", a: 31, b: 3 } } },
     { d: 13, title: "올림 있는 (두 자리) × (한 자리)", desc: "47 × 2", go: { module: "g3-mul-group", params: { diff: "tens", a: 47, b: 2 } } },
     { d: 14, title: "2주차 체크", desc: "28 × 3 확인", go: { module: "g3-mul-group", params: { diff: "tens", a: 28, b: 3 } } },
@@ -85,7 +85,7 @@
     { d: 22, title: "(두 자리) × (두 자리) 연습", desc: "15 × 11", go: { module: "g3-mul-area", params: { a: 15, b: 11 } } },
     { d: 23, title: "십의 자리 × 십의 자리", desc: "23 × 12", go: { module: "g3-mul-area", params: { a: 23, b: 12 } } },
     { d: 24, title: "문장제 곱셈 (1)", desc: "24 × 4 문제 풀기", go: { quizG3: { topic: "mul", diff: "easy" } } },
-    { d: 25, title: "문장제 곱셈 (2)", desc: "35 × 3 문제 풀기", go: { module: "g3-mul-group", params: { diff: "tens", a: 35, b: 3 } } },
+    { d: 25, title: "어떤 수 □ 찾기 ②", desc: "□ × 7 = 42 → 42 ÷ 7 = 6!", go: { module: "g3-box", params: { kind: "mulL", per: 7, total: 42 } } },
     { d: 26, title: "세 자리 × 한 자리 도전", desc: "243 × 2", go: { module: "g3-mul-group", params: { diff: "hundreds", a: 243, b: 2 } } },
     { d: 27, title: "(두 자리) × (두 자리) 도전", desc: "24 × 13", go: { module: "g3-mul-area", params: { a: 24, b: 13 } } },
     { d: 28, title: "곱셈 퀴즈 스피드", desc: "보통 난이도 5문제", go: { quizG3: { topic: "mul", diff: "normal" } } },
@@ -99,7 +99,7 @@
     { d: 1, title: "똑같이 나누기", desc: "12를 3상자에 똑같이", go: { module: "g3-div-share", params: { n: 12, k: 3 } } },
     { d: 2, title: "등분제 연습", desc: "24 ÷ 4", go: { module: "g3-div-share", params: { n: 24, k: 4 } } },
     { d: 3, title: "포함제 (덜어 내기)", desc: "24에서 4를 몇 번 뺄까?", go: { module: "g3-div-take", params: { n: 24, g: 4 } } },
-    { d: 4, title: "곱셈과 나눗셈의 관계", desc: "20에서 5를 몇 번 뺄까?", go: { module: "g3-div-take", params: { n: 20, g: 5 } } },
+    { d: 4, title: "어떤 수 □ 찾기 (나눗셈)", desc: "36 ÷ □ = 6 → 36 ÷ 6 = 6!", go: { module: "g3-box", params: { kind: "divR", per: 6, total: 36 } } },
     { d: 5, title: "나눗셈식 쓰기", desc: "48 ÷ 3", go: { module: "g3-div-share", params: { n: 48, k: 3 } } },
     { d: 6, title: "몇십 ÷ 몇", desc: "60 ÷ 3", go: { module: "g3-div-share", params: { n: 60, k: 3 } } },
     { d: 7, title: "1주차 체크", desc: "40 ÷ 2", go: { module: "g3-div-share", params: { n: 40, k: 2 } } },
@@ -125,7 +125,7 @@
     /* 4주차 */
     { d: 22, title: "문장제 나눗셈 (등분제)", desc: "72 ÷ 3 문제", go: { quizG3: { topic: "div", diff: "easy" } } },
     { d: 23, title: "문장제 나눗셈 (포함제)", desc: "60 ÷ 5 문제", go: { module: "g3-div-take", params: { n: 60, g: 5 } } },
-    { d: 24, title: "나눗셈과 곱셈 확인", desc: "84 ÷ 6", go: { module: "g3-div-share", params: { n: 84, k: 6 } } },
+    { d: 24, title: "어떤 수 □ 찾기 ②", desc: "□ ÷ 4 = 8 → 8 × 4 = 32!", go: { module: "g3-box", params: { kind: "divL", per: 8, plates: 4 } } },
     { d: 25, title: "몫이 두 자리인 나눗셈", desc: "90 ÷ 5", go: { module: "g3-div-share", params: { n: 90, k: 5 } } },
     { d: 26, title: "나눗셈 스피드", desc: "보통 난이도 5문제", go: { quizG3: { topic: "div", diff: "normal" } } },
     { d: 27, title: "덜어 내기 연습", desc: "42에서 7을 몇 번 뺄까?", go: { module: "g3-div-take", params: { n: 42, g: 7 } } },
@@ -183,7 +183,8 @@
     { id: "make-ten", icon: "🔟", title: "모으기와 덧셈", rule: "10칸을 가득 채우면 10! 남은 수를 더해요", example: "7 + 5 → 7 + 3 = 10, 10 + 2 = 12" },
     { id: "sub", icon: "➖", title: "가르기와 뺄셈", rule: "하나씩 지우고 남은 수를 세요", example: "8 - 3 = 5" },
     { id: "teen-sub", icon: "🧮", title: "십몇 - 몇", rule: "10에서 먼저 빼면 쉬워요!", example: "15 - 7 → 15 - 5 = 10, 10 - 2 = 8" },
-    { id: "grouping", icon: "🧺", title: "묶어 세기", rule: "몇씩 묶음이 몇 개면 모두 몇 개!", example: "2씩 4묶음 = 2 + 2 + 2 + 2 = 8 → 2 × 4 = 8" }
+    { id: "grouping", icon: "🧺", title: "묶어 세기", rule: "몇씩 묶음이 몇 개면 모두 몇 개!", example: "2씩 4묶음 = 2 + 2 + 2 + 2 = 8 → 2 × 4 = 8" },
+    { id: "box-add", icon: "🔁", title: "거꾸로 생각하기: 덧셈 ↔ 뺄셈", rule: "□ 자리를 찾을 때는 반대 계산으로! 더했으면 빼고, 뺐으면 더해요.", example: "6 + □ = 11 → 11 − 6 = 5 · 14 − □ = 9 → 14 − 9 = 5 · □ − 4 = 8 → 8 + 4 = 12" }
   ];
 
   var g3Concepts = [
@@ -192,6 +193,7 @@
     { section: "mul", id: "mul-2x1", icon: "🧱", title: "두 자리 × 한 자리", rule: "십의 자리와 일의 자리를 나눠서 각각 곱해요", example: "24 × 3 = (20 × 3) + (4 × 3) = 60 + 12 = 72" },
     { section: "mul", id: "mul-3x1", icon: "💯", title: "세 자리 × 한 자리", rule: "백·십·일 모형을 자리별로 곱해요", example: "124 × 3 = 300 + 60 + 12 = 372" },
     { section: "mul", id: "mul-area", icon: "⬛", title: "넓이 그림으로 (두 자리) × (두 자리)", rule: "네 칸으로 나눠 곱하고 모두 더해요", example: "13 × 12 = 100 + 30 + 20 + 6 = 156" },
+    { section: "both", id: "box-mul", icon: "🔁", title: "거꾸로 생각하기: 곱셈 ↔ 나눗셈", rule: "□ 자리를 찾을 때는 반대 계산으로! 곱했으면 나누고, 나눴으면 곱해요.", example: "5 × □ = 35 → 35 ÷ 5 = 7 · □ × 7 = 42 → 42 ÷ 7 = 6 · □ ÷ 4 = 8 → 8 × 4 = 32" },
     /* 나눗셈 */
     { section: "div", id: "div-share", icon: "📦", title: "똑같이 나누기 (등분제)", rule: "전체를 몇 묶음으로 똑같이 나눠 한 묶음의 크기를 구해요", example: "48 ÷ 3 = 16" },
     { section: "div", id: "div-take", icon: "➖", title: "덜어 내기 (포함제)", rule: "전체에서 몇씩 몇 번 뺄 수 있는지 구해요", example: "24 ÷ 4 → 4를 6번 뺄 수 있어요 = 6" },
@@ -214,8 +216,8 @@
     },
     concepts: {
       basic: basicConcepts,
-      mul: g3Concepts.filter(function (c) { return c.section === "mul"; }),
-      div: g3Concepts.filter(function (c) { return c.section === "div"; }),
+      mul: g3Concepts.filter(function (c) { return c.section === "mul" || c.section === "both"; }),
+      div: g3Concepts.filter(function (c) { return c.section === "div" || c.section === "both"; }),
       frac: g3Concepts.filter(function (c) { return c.section === "frac"; })
     }
   };

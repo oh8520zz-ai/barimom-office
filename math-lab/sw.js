@@ -4,13 +4,14 @@
  * 그 밖의 같은 출처 파일은 캐시 우선 + 뒤에서 조용히 갱신.
  * Firebase 등 다른 출처 요청은 건드리지 않음.
  */
-var CACHE_NAME = "mathlab-v3";
+var CACHE_NAME = "mathlab-v4";
 var ASSETS = [
   "./",
   "./index.html",
   "./styles.css",
   "./data.js",
   "./visuals.js",
+  "./islands.js",
   "./labs-basic.js",
   "./labs-g3.js",
   "./app.js",

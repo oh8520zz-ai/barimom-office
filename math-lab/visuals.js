@@ -22,6 +22,9 @@
   }
   V.clamp = clamp;
 
+  function repeat(s, n) { var out = ""; for (var i = 0; i < n; i++) out += s; return out; }
+  V.repeat = repeat;
+
   function gcd(a, b) {
     a = Math.abs(a); b = Math.abs(b);
     while (b) { var t = a % b; a = b; b = t; }
@@ -54,13 +57,14 @@
     if (c == null) return "";
     var k = (typeof c === "string") ? c : (c.k || "keep");
     var inner = (typeof c === "object" && c.n != null) ? c.n : "";
+    var fcls = (typeof c === "object" && c.fresh) ? " fresh" : "";
     if (typeof c === "object" && c.act) {
       var attrs = ' data-act="' + c.act + '"';
       if (c.i != null) attrs += ' data-i="' + c.i + '"';
       if (c.extra) attrs += " " + c.extra;
-      return '<button type="button" class="tf-dot ' + k + '"' + attrs + ">" + inner + "</button>";
+      return '<button type="button" class="tf-dot ' + k + fcls + '"' + attrs + ">" + inner + "</button>";
     }
-    return '<span class="tf-dot ' + k + '">' + inner + "</span>";
+    return '<span class="tf-dot ' + k + fcls + '">' + inner + "</span>";
   }
 
   V.tenFrame = function (cells, opts) {
@@ -137,16 +141,60 @@
     return '<svg class="pizza" viewBox="0 0 220 220" role="img" aria-label="' + esc(opts.aria || "분수 그림") + '">' + svg + "</svg>";
   };
 
-  /* ── 자리값 블록 (100 / 10 / 1) ── */
+  /* ── 자리값 블록 (100 / 10 / 1) ──
+   * opts.visual: 10은 점 10개가 든 '10 바구니', 1은 낱개 점으로 그려 아이가 바로 셀 수 있게
+   */
   V.blocksFor = function (n, opts) {
     opts = opts || {};
+    n = Math.max(0, Math.round(Number(n) || 0));
     var h = Math.floor(n / 100), t = Math.floor(n / 10) % 10, o = n % 10;
     var s = "";
     for (var i = 0; i < h; i++) s += '<span class="blk b100">100</span>';
-    for (var j = 0; j < t; j++) s += '<span class="blk b10">10</span>';
-    for (var k = 0; k < o; k++) s += '<span class="blk b1">1</span>';
+    for (var j = 0; j < t; j++) {
+      if (opts.visual) {
+        s += '<span class="blk tb" aria-label="10 바구니"><span class="tb-dots">' + repeat("<i></i>", 10) + '</span><b class="tb-n">10</b></span>';
+      } else {
+        s += '<span class="blk b10">10</span>';
+      }
+    }
+    for (var k = 0; k < o; k++) {
+      if (opts.visual) s += '<span class="blk dot1" aria-hidden="true"></span>';
+      else s += '<span class="blk b1">1</span>';
+    }
     if (!s) s = '<span class="blk-empty">0</span>';
-    return '<div class="blk-wrap' + (opts.cls ? " " + opts.cls : "") + '">' + s + "</div>";
+    return '<div class="blk-wrap' + (opts.visual ? " visual" : "") + (opts.cls ? " " + opts.cls : "") + '">' + s + "</div>";
+  };
+
+  /* ── 어떤 수 □ 막대 (알고 있는 부분 + 빈 칸) ──
+   * opts: { total, unknownLeft, filled, mode:'lab'|'mini', knownCls, unkCls, onTap }
+   * filled: 0..unknown 개수 (채운 칸 수). mode 'mini' 는 정적 그림.
+   */
+  V.boxBar = function (opts) {
+    var total = opts.total, unk = opts.unknown, filled = V.clamp(opts.filled || 0, 0, unk);
+    var cells = "";
+    for (var i = 0; i < total; i++) {
+      var isUnk = opts.unknownLeft ? (i < unk) : (i >= total - unk);
+      var cls = "bb-cell", inner = "", act = "";
+      if (isUnk) {
+        cls += " unk";
+        // 안쪽(아는 부분에 붙은 칸)부터 1, 2, 3… 으로 채워진다
+        var k = opts.unknownLeft ? (unk - i) : (i - (total - unk) + 1);
+        if (k <= filled) {
+          cls += " on fresh";
+          inner = (opts.showNums === false) ? "" : String(k);
+        } else {
+          inner = "?";
+          if (opts.onTap) { cls += " tap"; act = ' data-act="tapBar" data-i="' + i + '"'; }
+        }
+      } else {
+        cls += " " + (opts.knownCls || "on-v");
+      }
+      if (i === 0 || i === total - 1) cls += " cap";
+      cells += opts.onTap && isUnk && !(cls.indexOf("on") >= 0)
+        ? '<button type="button" class="' + cls + '"' + act + ' aria-label="빈 칸 채우기">' + inner + "</button>"
+        : '<div class="' + cls + '">' + inner + "</div>";
+    }
+    return '<div class="bbar' + (opts.mode === "mini" ? " mini" : "") + (opts.unknownLeft ? " unk-left" : "") + '" role="img" aria-label="' + esc(opts.aria || "전체 막대") + '" style="grid-template-columns:repeat(' + total + ',minmax(0,1fr))"' + (opts.onTap ? "" : "") + '>' + cells + "</div>";
   };
 
   /* ── 겹치는 칸 분수 곱셈 그리드 ── */
@@ -268,6 +316,24 @@
         var boxes = "";
         for (var g = 0; g < 4; g++) boxes += '<div class="cv-group">⭐⭐</div>';
         return '<div class="cv-groups">' + boxes + '<div class="cv-groups-eq">2 × 4 = 8</div></div>';
+      }
+
+      case "box-add": {
+        var bb = "";
+        for (var bi = 0; bi < 11; bi++) {
+          bb += '<div class="cv-bb-cell ' + (bi < 6 ? "on-v" : "on-o") + '">' + (bi === 0 ? "6" : (bi === 6 ? "5" : "")) + "</div>";
+        }
+        return '<div class="cv-bbox">' + bb + '</div><div class="cv-note">6 + □ = 11 → 11 − 6 = 5</div>';
+      }
+
+      case "box-mul": {
+        var plates = "";
+        for (var pi = 0; pi < 7; pi++) {
+          var dts = "";
+          for (var di = 0; di < 5; di++) dts += "<i></i>";
+          plates += '<div class="cv-plate">' + dts + "</div>";
+        }
+        return '<div class="cv-plates">' + plates + '</div><div class="cv-note">5개씩 7접시 = 35 → 35 ÷ 5 = 7</div>';
       }
 
       case "mul-meaning": {

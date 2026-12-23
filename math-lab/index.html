@@ -25,10 +25,15 @@
           <p class="brand-sub">눈으로 보고 손으로 만지는 수학</p>
         </div>
       </div>
-      <button id="syncBtn" class="sync-pill" type="button" aria-label="닉네임과 PIN으로 기기 간 동기화">
-        <span id="syncDot" class="sync-dot" aria-hidden="true"></span>
-        <span id="syncLabel">☁️ 동기화</span>
-      </button>
+      <div class="topbar-actions">
+        <button id="soundBtn" class="sound-pill" type="button" aria-label="효과음 켜기·끄기" aria-pressed="false">
+          <span id="soundIcon" aria-hidden="true">🔇</span>
+        </button>
+        <button id="syncBtn" class="sync-pill" type="button" aria-label="닉네임과 PIN으로 기기 간 동기화">
+          <span id="syncDot" class="sync-dot" aria-hidden="true"></span>
+          <span id="syncLabel">☁️ 동기화</span>
+        </button>
+      </div>
     </header>
 
     <div class="control-deck">
@@ -49,6 +54,7 @@
         <button class="tab-btn" data-tab="lab" role="tab" type="button" aria-selected="true"><span aria-hidden="true">🧪</span>실험실</button>
         <button class="tab-btn" data-tab="quiz" role="tab" type="button" aria-selected="false"><span aria-hidden="true">🎯</span>퀴즈</button>
         <button class="tab-btn" data-tab="days" role="tab" type="button" aria-selected="false"><span aria-hidden="true">📅</span>30일 진도</button>
+        <button class="tab-btn" data-tab="islands" role="tab" type="button" aria-selected="false"><span aria-hidden="true">🏝️</span>내 섬</button>
         <button class="tab-btn" data-tab="concepts" role="tab" type="button" aria-selected="false"><span aria-hidden="true">💡</span>개념 정리</button>
       </nav>
     </div>
@@ -57,6 +63,7 @@
       <section id="view-lab" class="view" aria-label="실험실"></section>
       <section id="view-quiz" class="view" aria-label="퀴즈" hidden></section>
       <section id="view-days" class="view" aria-label="30일 진도" hidden></section>
+      <section id="view-islands" class="view" aria-label="내 섬" hidden></section>
       <section id="view-concepts" class="view" aria-label="개념 정리" hidden></section>
     </main>
 
@@ -87,9 +94,11 @@
   </div>
 
   <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+  <div id="celebrate" class="celebrate" role="status" aria-live="polite" hidden></div>
 
   <script src="data.js"></script>
   <script src="visuals.js"></script>
+  <script src="islands.js"></script>
   <script src="labs-basic.js"></script>
   <script src="labs-g3.js"></script>
   <script src="app.js"></script>

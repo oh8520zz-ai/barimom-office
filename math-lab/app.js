@@ -5,6 +5,7 @@
   var V = window.MATHLAB_VIS;
   var DATA = window.MATHLAB_DATA;
   var LABS = window.MATHLAB_LABS;
+  var ISL = window.MATHLAB_ISLANDS;
 
   var LS_KEY = "mathlab.v1";
   var FIREBASE_DB_URL = "https://storybook-9f146-default-rtdb.asia-southeast1.firebasedatabase.app";
@@ -24,7 +25,9 @@
       daysGroup: "g3mul",
       checks: {},
       quizStats: {},
-      profile: { nick: "", pin: "" }
+      profile: { nick: "", pin: "" },
+      sound: false,
+      islands: { sel: { basic: 0, g3: 0 } }
     };
   }
 
@@ -45,6 +48,9 @@
       state.profile = Object.assign({}, def.profile, parsed.profile || {});
       state.checks = (parsed.checks && typeof parsed.checks === "object") ? parsed.checks : {};
       state.quizStats = (parsed.quizStats && typeof parsed.quizStats === "object") ? parsed.quizStats : {};
+      state.islands = Object.assign({ sel: { basic: 0, g3: 0 } }, parsed.islands || {});
+      state.islands.sel = Object.assign({ basic: 0, g3: 0 }, state.islands.sel || {});
+      state.sound = !!parsed.sound;
     } catch (e) { /* 손상된 저장 값은 무시 */ }
   }
 
@@ -85,13 +91,181 @@
     }, 2400);
   }
 
+  /* ───────────────────────── 효과음 (Web Audio · 기본 꺼짐) ───────────────────────── */
+  var audioCtx = null;
+  function audioOn() {
+    if (!state.sound) return null;
+    try {
+      var AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return null;
+      if (!audioCtx) audioCtx = new AC();
+      if (audioCtx.state === "suspended") audioCtx.resume();
+      return audioCtx;
+    } catch (e) { return null; }
+  }
+  function tone(freq, at, dur, g, type) {
+    var ac = audioOn();
+    if (!ac) return;
+    try {
+      var o = ac.createOscillator();
+      var gain = ac.createGain();
+      o.type = type || "sine";
+      o.frequency.setValueAtTime(freq, ac.currentTime + at);
+      gain.gain.setValueAtTime(0.0001, ac.currentTime + at);
+      gain.gain.exponentialRampToValueAtTime(g || 0.06, ac.currentTime + at + 0.015);
+      gain.gain.exponentialRampToValueAtTime(0.0001, ac.currentTime + at + dur);
+      o.connect(gain);
+      gain.connect(ac.destination);
+      o.start(ac.currentTime + at);
+      o.stop(ac.currentTime + at + dur + 0.03);
+    } catch (e) { /* 무음 환경에서는 조용히 무시 */ }
+  }
+  function chimePop() { tone(740, 0, 0.14, 0.05); }
+  function chimeCorrect() {
+    tone(660, 0, 0.12, 0.055);
+    tone(880, 0.09, 0.18, 0.055);
+  }
+  function chimeUnlock() {
+    [523.25, 659.25, 783.99, 1046.5].forEach(function (f, i) {
+      tone(f, i * 0.09, 0.24, 0.06, "triangle");
+    });
+  }
+  function renderSoundUI() {
+    var btn = $("soundBtn"), icon = $("soundIcon");
+    if (btn) btn.setAttribute("aria-pressed", state.sound ? "true" : "false");
+    if (icon) icon.textContent = state.sound ? "🔊" : "🔇";
+  }
+
+  /* ───────────────────────── 블록 섬 진행도 ───────────────────────── */
+  function trackSteps(track) {
+    var dayCount = 0, correct = 0;
+    Object.keys(state.checks).forEach(function (k) {
+      if (!state.checks[k]) return;
+      if (track === "basic" ? k.indexOf("basic:") === 0 :
+        (k.indexOf("g3mul:") === 0 || k.indexOf("g3div:") === 0 || k.indexOf("g3frac:") === 0)) dayCount++;
+    });
+    Object.keys(state.quizStats).forEach(function (k) {
+      var st = state.quizStats[k] || {};
+      if (track === "basic" ? k.indexOf("basic:") === 0 : k.indexOf("g3:") === 0) correct += (st.correct || 0);
+    });
+    var bonus = Math.floor(correct / 5);
+    return { days: dayCount, correct: correct, bonus: bonus, steps: Math.min(30, dayCount + bonus) };
+  }
+
+  function islandProgress(track) {
+    var t = trackSteps(track);
+    var steps = t.steps;
+    var cur = Math.min(ISL.COUNT - 1, Math.floor(steps / 6));
+    var list = ISL.list.map(function (isl, idx) {
+      var start = idx * 6;
+      var filled = Math.max(0, Math.min(6, steps - start));
+      return {
+        idx: idx, def: isl, filled: filled,
+        unlocked: steps >= start,
+        complete: filled === 6,
+        current: idx === cur && steps < 30
+      };
+    });
+    return { steps: steps, days: t.days, bonus: t.bonus, correct: t.correct, cur: cur, list: list, completeAll: steps >= 30 };
+  }
+
+  function sparkleSpans() {
+    return '<span class="isl-sp sp1" aria-hidden="true">✨</span>' +
+      '<span class="isl-sp sp2" aria-hidden="true">✨</span>' +
+      '<span class="isl-sp sp3" aria-hidden="true">✦</span>' +
+      '<span class="isl-sp sp4" aria-hidden="true">✨</span>';
+  }
+
+  function islandArtHTML(islandId, stage, opts) {
+    opts = opts || {};
+    var pop = opts.pop ? " pop" : "";
+    return '<div class="island-art' + pop + (opts.cls ? " " + opts.cls : "") + '">' +
+      ISL.render(islandId, stage, { freshZone: opts.pop ? stage : null, uid: opts.uid || "" }) +
+      (opts.pop ? sparkleSpans() : "") +
+      "</div>";
+  }
+
+  var celebrateRuntime = null;
+  var celebrateTimer = null;
+  function showCelebrate(msg, islandId, stage, big) {
+    var el = $("celebrate");
+    if (!el) return;
+    celebrateRuntime = { islandId: islandId, stage: stage, at: Date.now() };
+    el.innerHTML = '<div class="celebrate-inner">' +
+      '<div class="celebrate-art">' + islandArtHTML(islandId, stage, { pop: true, uid: "cel" }) + "</div>" +
+      '<div class="celebrate-text"><div class="celebrate-kicker">' + (big ? "🎉 섬 완성!" : "✨ 새 구역 열림!") + "</div>" +
+      '<div class="celebrate-msg">' + msg + "</div></div></div>";
+    el.hidden = false;
+    el.classList.remove("show");
+    void el.offsetWidth;
+    el.classList.add("show");
+    clearTimeout(celebrateTimer);
+    celebrateTimer = setTimeout(function () {
+      el.hidden = true;
+      el.classList.remove("show");
+    }, 4600);
+  }
+
+  /* 진행도가 늘었을 때: 새 구역/새 섬 열림 축하. prevSteps 와 비교 */
+  function celebrateIfUnlocked(track, prevSteps) {
+    var now = trackSteps(track).steps;
+    if (prevSteps != null && now > prevSteps) {
+      var stepNo = now;                                   // 1..30
+      var islandIdx = Math.min(ISL.COUNT - 1, Math.floor((stepNo - 1) / 6));
+      var zoneNum = ((stepNo - 1) % 6) + 1;
+      var isl = ISL.list[islandIdx];
+      var islandDone = zoneNum === 6;
+      var msg;
+      if (islandDone) {
+        msg = islandIdx < ISL.COUNT - 1
+          ? isl.name + " 완성! 다음 섬 " + ISL.list[islandIdx + 1].name + "이 열렸어요!"
+          : isl.name + " 완성! 드디어 5개 섬을 모두 채웠어요!";
+      } else {
+        msg = isl.emoji + " " + isl.name + " " + zoneNum + "/6 · " + isl.zones[zoneNum - 1] + " 구역이 열렸어요!";
+      }
+      showCelebrate(msg, isl.id, zoneNum, islandDone);
+      chimeUnlock();
+      return true;
+    }
+    return false;
+  }
+
+  /* 30일 진도 · 퀴즈 상단에 붙는 작은 섬 미리보기 카드 */
+  function islandStripHTML(track) {
+    var p = islandProgress(track);
+    var cur = p.list[Math.min(p.cur, p.list.length - 1)];
+    var def = cur.def;
+    var filled = cur.complete ? 6 : cur.filled;
+    if (p.completeAll) filled = 6;
+    var pct = Math.round((p.steps / 30) * 100);
+    var zoneDots = "";
+    for (var i = 0; i < 6; i++) {
+      zoneDots += '<span class="strip-zone' + (i < filled ? " on" : "") + (i === filled && !cur.complete ? " next" : "") + '"></span>';
+    }
+    var status;
+    if (p.completeAll) status = "🎉 5개 섬 모두 완성!";
+    else if (cur.complete) status = "다음 섬 " + p.list[Math.min(ISL.COUNT - 1, cur.idx + 1)].def.name + "이 열렸어요!";
+    else status = "다음 구역: " + def.zones[filled] + " · 30일 체크 1칸 또는 퀴즈 정답 5개면 열려요!";
+    return '<div class="island-strip">' +
+      '<div class="island-strip-art">' + islandArtHTML(def.id, filled, { uid: "strip" + track }) + "</div>" +
+      '<div class="island-strip-main">' +
+        '<div class="island-strip-top"><span class="island-chip">🏝️ ' + def.emoji + " " + def.name + "</span>" +
+          '<span class="island-count">' + filled + " / 6 구역</span></div>" +
+        '<div class="island-strip-zones">' + zoneDots + "</div>" +
+        '<div class="island-strip-bar"><span style="width:' + pct + '%"></span></div>' +
+        '<div class="island-strip-foot">' + status + (p.bonus ? ' · <b>퀴즈 보너스 ⭐' + p.bonus + "</b>" : "") + "</div>" +
+      "</div>" +
+      '<button type="button" class="btn island-strip-btn" data-act="openIslandTab">🏝️ 내 섬</button>' +
+    "</div>";
+  }
+
   /* ───────────────────────── 실험실 ───────────────────────── */
   var labRuntime = { id: null, sig: null, ctl: null };
 
-  var BASIC_MODULE_IDS = ["b-teen", "b-add", "b-sub", "b-group"];
+  var BASIC_MODULE_IDS = ["b-teen", "b-add", "b-sub", "b-group", "b-box"];
   var G3_MODULES = {
-    mul: ["g3-mul-group", "g3-mul-area"],
-    div: ["g3-div-share", "g3-div-take"],
+    mul: ["g3-mul-group", "g3-mul-area", "g3-box"],
+    div: ["g3-div-share", "g3-div-take", "g3-box"],
     frac: ["g3-frac-part", "g3-frac-mixed", "g3-frac-add", "g3-frac-mult", "g3-frac-div"]
   };
   var G3_TOPICS = [
@@ -104,7 +278,8 @@
     var app = $("app");
     if (!app) return;
     app.dataset.track = state.track;
-    var accentKey = state.track === "basic" ? "basic" : (state.tab === "quiz" ? state.quiz.g3Topic : (state.tab === "days" ? (state.daysGroup === "g3div" ? "div" : state.daysGroup === "g3frac" ? "frac" : "mul") : state.g3Topic));
+    var quizTopic = state.quiz.g3Topic === "box" ? "mul" : state.quiz.g3Topic;
+    var accentKey = state.track === "basic" ? "basic" : (state.tab === "quiz" ? quizTopic : (state.tab === "days" ? (state.daysGroup === "g3div" ? "div" : state.daysGroup === "g3frac" ? "frac" : "mul") : state.g3Topic));
     app.dataset.topic = accentKey;
   }
 
@@ -155,7 +330,7 @@
     if (labRuntime.id !== moduleId || labRuntime.sig !== sig || !labRuntime.ctl) {
       labRuntime.id = moduleId;
       labRuntime.sig = sig;
-      labRuntime.ctl = LABS[moduleId].create(params || null, { toast: toast });
+      labRuntime.ctl = LABS[moduleId].create(params || null, { toast: toast, chime: chimeCorrect, pop: chimePop });
     }
     mount.innerHTML = labRuntime.ctl.html();
   }
@@ -229,6 +404,7 @@
   var BASIC_MODES = [
     { id: "teenAdd", label: "십몇 + 몇" },
     { id: "carryAdd", label: "20 넘기기" },
+    { id: "box", label: "어떤 수 □" },
     { id: "add10", label: "10 이하 덧셈" },
     { id: "sub10", label: "10 이하 뺄셈" },
     { id: "teenSub", label: "십몇 − 몇" },
@@ -238,18 +414,79 @@
 
   function genBasic(mode) {
     if (mode === "mix") {
-      var pool = ["teenAdd", "teenAdd", "carryAdd", "teenSub", "sub10", "add10", "teenAdd"];
+      var pool = ["teenAdd", "teenAdd", "carryAdd", "teenSub", "sub10", "add10", "box", "teenAdd"];
       mode = pool[Math.floor(Math.random() * pool.length)];
     }
     switch (mode) {
       case "teenAdd": return genTeenAdd();
       case "carryAdd": return genCarryAdd();
+      case "box": return genBasicBox();
       case "add10": return genAdd10();
       case "sub10": return genSub10();
       case "teenSub": return genTeenSub();
       case "groups": return genGroups();
       default: return genTeenAdd();
     }
+  }
+
+  /* ── 기초 퀴즈: 어떤 수 □ (6 + □ = 11 / □ + 5 = 13 / 14 − □ = 9 / □ − 4 = 8) ── */
+  function genBasicBox() {
+    var kind = ["addR", "addL", "subR", "subL"][randInt(0, 3)];
+    var ans, a, b, total, rem, u, eqHTML, relation, explain, wrongs, hintBar;
+    var it = pickItem();
+    var wordy = Math.random() < 0.3;
+    function boxEq(left, right) {
+      return '<span class="q-eq">' + left + " " + '<span class="q-box">□</span>' + " " + right + "</span>";
+    }
+    if (kind === "addR") {
+      a = randInt(3, 13);
+      u = randInt(2, 9);
+      if (a + u > 18) u = Math.max(2, 18 - a);
+      total = a + u; ans = u;
+      eqHTML = boxEq(a + " +", "= " + total);
+      relation = total + " − " + a + " = " + ans;
+      explain = total + " − " + a + " = " + ans + " → □ = " + ans;
+      wrongs = [String(a), String(total), String(total + 1), String(ans + 1), String(Math.max(1, ans - 1)), String(a + total), String(total - ans + 1)];
+      hintBar = V.boxBar({ total: total, unknown: u, unknownLeft: false, filled: u, knownCls: "on-v", mode: "mini", aria: "전체 " + total + " 막대" });
+      if (wordy) eqHTML = it.sub + " " + a + it.unit + " 있어요. " + ans + it.unit + it.eul + " 더 받으면 " + total + it.unit + "! " + eqHTML;
+    } else if (kind === "addL") {
+      b = randInt(2, 9);
+      u = randInt(2, 9);
+      if (b + u > 18) u = Math.max(2, 18 - b);
+      total = b + u; ans = u;
+      eqHTML = boxEq("", "+ " + b + " = " + total);
+      relation = total + " − " + b + " = " + ans;
+      explain = total + " − " + b + " = " + ans + " → □ = " + ans;
+      wrongs = [String(b), String(total), String(total - b + 1), String(ans + 1), String(Math.max(1, ans - 1)), String(b + total), String(b - ans > 0 ? b - ans : ans + 2)];
+      hintBar = V.boxBar({ total: total, unknown: u, unknownLeft: true, filled: u, knownCls: "on-o", mode: "mini", aria: "전체 " + total + " 막대" });
+      if (wordy) eqHTML = it.sub + " " + b + it.unit + " 더 받았더니 " + total + it.unit + "이 됐어요. 처음엔 몇 " + it.unit + "이었을까요? " + eqHTML;
+    } else if (kind === "subR") {
+      total = randInt(11, 18);
+      u = randInt(2, 9);
+      if (total - u < 2) u = Math.max(2, total - 2);
+      rem = total - u; ans = u;
+      eqHTML = boxEq(total + " −", "= " + rem);
+      relation = total + " − " + rem + " = " + ans;
+      explain = total + " − " + rem + " = " + ans + " → □ = " + ans;
+      wrongs = [String(rem), String(total), String(total + 1), String(ans + 1), String(Math.max(1, ans - 1)), String(total - rem + 1), String(total + rem)];
+      hintBar = V.boxBar({ total: total, unknown: u, unknownLeft: false, filled: u, knownCls: "on-v", mode: "mini", aria: "전체 " + total + " 막대" });
+      if (wordy) eqHTML = it.sub + " " + total + it.unit + " 있었어요. " + rem + it.unit + it.eul + " 남았어요. 몇 " + it.unit + it.eul + " " + it.lose + "? " + eqHTML;
+    } else {
+      b = randInt(2, 9);
+      rem = randInt(2, 10);
+      if (b + rem > 18) rem = Math.max(2, 18 - b);
+      total = b + rem; ans = total;
+      eqHTML = boxEq("", "− " + b + " = " + rem);
+      relation = rem + " + " + b + " = " + ans;
+      explain = rem + " + " + b + " = " + ans + " → □ = " + ans;
+      wrongs = [String(rem), String(b), String(total + 1), String(total - 1), String(rem + b + 2), String(total - b), String(b + rem - 1)];
+      hintBar = V.boxBar({ total: total, unknown: b, unknownLeft: false, filled: b, knownCls: "on-v", mode: "mini", aria: "전체 " + total + " 막대" });
+      if (wordy) eqHTML = it.sub + " 몇 " + it.unit + "이었는데 " + b + it.unit + it.eul + " " + it.lose + ". " + rem + it.unit + " 남았어요. 처음엔 몇 " + it.unit + "이었을까요? " + eqHTML;
+    }
+    var hint = '<div class="hint-visual">' + hintBar + "</div>" +
+      '<div class="hint-line"><span class="tag t">거꾸로 계산</span> ' + relation + " → □ = " + ans + "</div>";
+    var ch = buildChoices(String(ans), wrongs);
+    return { stem: "□ 안에 들어갈 수는 몇 일까요? " + eqHTML, choices: ch.choices, answer: ch.answer, hint: hint, explain: explain };
   }
 
   function genTeenAdd() {
@@ -402,7 +639,56 @@
   function genG3(topic, diff) {
     if (topic === "mul") return genMul(diff);
     if (topic === "div") return genDiv(diff);
+    if (topic === "box") return genBoxG3(diff);
     return genFrac(diff);
+  }
+
+  /* ── 초3 퀴즈: 어떤 수 □ (곱셈·나눗셈 거꾸로 계산) ── */
+  function mulBoxQuestion(a, b, askRight) {
+    var total = a * b;
+    var ans = askRight ? b : a;
+    var eqHTML = '<span class="q-eq">' + (askRight ? (a + " × ") : "") + '<span class="q-box">□</span>' +
+      (askRight ? (" = " + total) : (" × " + b + " = " + total)) + "</span>";
+    var hint = '<div class="hint-line"><span class="tag t">거꾸로 계산</span> ' +
+      (askRight ? (a + " × □ = " + total + " → " + total + " ÷ " + a + " = ?") : ("□ × " + b + " = " + total + " → " + total + " ÷ " + b + " = ?")) + "</div>" +
+      '<div class="hint-line">' + total + "개를 " + (askRight ? a : b) + "개씩 묶으면 몇 묶음일까요?</div>";
+    var explain = total + " ÷ " + (askRight ? a : b) + " = " + ans + " → □ = " + ans;
+    var wrongs = [String(ans + 1), String(ans - 1), String(askRight ? a : b), String(Math.abs(total - ans)), String(ans + 2), String(total + 1), String(ans + (askRight ? a : b))];
+    var ch = buildChoices(String(ans), wrongs.filter(function (w) { return w !== String(ans) && Number(w) > 0; }));
+    return { stem: "□ 안에 들어갈 수는 몇 일까요? " + eqHTML, choices: ch.choices, answer: ch.answer, hint: hint, explain: explain };
+  }
+  function divBoxQuestion(d, q, askDivisor) {
+    var total = d * q;
+    var ans = askDivisor ? d : total;
+    var eqHTML = '<span class="q-eq">' + (askDivisor ? (total + " ÷ ") : "") + '<span class="q-box">□</span>' +
+      (askDivisor ? (" = " + q) : (" ÷ " + d + " = " + q)) + "</span>";
+    var hint = '<div class="hint-line"><span class="tag t">거꾸로 계산</span> ' +
+      (askDivisor ? (total + " ÷ □ = " + q + " → " + q + " × ? = " + total + " → " + total + " ÷ " + q + " = ?")
+        : ("□ ÷ " + d + " = " + q + " → " + q + " × " + d + " = ?")) + "</div>";
+    var explain = (askDivisor ? (total + " ÷ " + q + " = " + d) : (q + " × " + d + " = " + total)) + " → □ = " + ans;
+    var wrongs = [String(ans + 1), String(ans - 1), String(ans + d), String(Math.max(1, ans - d)), String(ans + q), String(total + d), String(q + d), String(Math.abs(total - ans))];
+    var ch = buildChoices(String(ans), wrongs.filter(function (w) { return w !== String(ans) && Number(w) > 0; }));
+    return { stem: "□ 안에 들어갈 수는 몇 일까요? " + eqHTML, choices: ch.choices, answer: ch.answer, hint: hint, explain: explain };
+  }
+  function genBoxG3(diff) {
+    var r = Math.random();
+    if (diff === "easy") {
+      var a = randInt(2, 9), b = randInt(2, 9);
+      if (r < 0.35) return mulBoxQuestion(a, b, true);
+      if (r < 0.65) return mulBoxQuestion(a, b, false);
+      if (r < 0.85) return divBoxQuestion(a, b, true);
+      return divBoxQuestion(a, b, false);
+    }
+    if (diff === "normal") {
+      if (r < 0.3) return mulBoxQuestion(randInt(11, 29), randInt(2, 9), true);
+      if (r < 0.55) return mulBoxQuestion(randInt(2, 9), randInt(11, 29), false);
+      if (r < 0.8) return divBoxQuestion(randInt(2, 9), randInt(10, 30), true);
+      return divBoxQuestion(randInt(2, 9), randInt(10, 30), false);
+    }
+    if (r < 0.3) return mulBoxQuestion(randInt(21, 49), randInt(2, 9), true);
+    if (r < 0.55) return mulBoxQuestion(randInt(2, 9), randInt(21, 49), false);
+    if (r < 0.8) { var d2 = randInt(2, 6); return divBoxQuestion(d2, randInt(25, Math.floor(600 / d2)), true); }
+    return divBoxQuestion(randInt(2, 6), randInt(25, 99), false);
   }
 
   function genMul(diff) {
@@ -417,6 +703,7 @@
       else { a = randInt(11, 29); b = randInt(11, 29); style = "area"; }
     }
     var total = a * b, it = pickItem();
+    if (style !== "area" && Math.random() < 0.22) return mulBoxQuestion(a, b, Math.random() < 0.5);
     var r = Math.random(), stem;
     if (r < 0.4) stem = it.name + " " + a + it.unit + "씩 " + b + "묶음이 있어요. 모두 몇 " + it.unit + "일까요?";
     else if (r < 0.7) stem = "한 상자에 " + it.sub + " " + a + it.unit + " 들어 있어요. " + b + "상자에 들어 있는 " + it.top + " 모두 몇 " + it.unit + "일까요?";
@@ -463,6 +750,7 @@
     else if (diff === "normal") { d = randInt(2, 9); q = randInt(10, 30); }
     else { d = randInt(2, 6); q = randInt(25, 99); if (d * q > 600) q = Math.floor(600 / d); }
     var total = d * q, it = pickItem();
+    if (Math.random() < 0.22) return divBoxQuestion(d, q, Math.random() < 0.5);
     var type = Math.random() < 0.5 ? "share" : "take";
     var stem;
     if (type === "share") {
@@ -841,7 +1129,7 @@
         return V.chip(m.label, "pickBasicMode", { id: m.id }, state.quiz.basicMode === m.id);
       }).join("") + "</div>";
     } else {
-      var topics = [{ id: "mul", label: "✖️ 곱셈" }, { id: "div", label: "➗ 나눗셈" }, { id: "frac", label: "🍕 분수" }];
+      var topics = [{ id: "mul", label: "✖️ 곱셈" }, { id: "div", label: "➗ 나눗셈" }, { id: "frac", label: "🍕 분수" }, { id: "box", label: "🔎 어떤 수 □" }];
       var diffs = [{ id: "easy", label: "쉬움" }, { id: "normal", label: "보통" }, { id: "hard", label: "도전" }];
       controls = '<div class="chip-row quiz-modes">' + topics.map(function (t) {
         return V.chip(t.label, "pickG3Topic", { id: t.id }, state.quiz.g3Topic === t.id);
@@ -879,6 +1167,7 @@
     }
 
     view.innerHTML = '<div class="panel quiz-panel">' +
+      islandStripHTML(state.track) +
       controls +
       statsHTML +
       '<div class="quiz-card">' +
@@ -898,6 +1187,13 @@
     var el = e.target.closest ? e.target.closest("[data-act]") : null;
     if (!el) return;
     var act = el.dataset.act;
+    if (act === "openIslandTab") {
+      state.tab = "islands";
+      save();
+      render();
+      window.scrollTo(0, 0);
+      return;
+    }
     if (act === "pickBasicMode") {
       state.quiz.basicMode = el.dataset.id;
       quizRuntime.key = null;
@@ -939,6 +1235,7 @@
       if (idx === q.answer) {
         quizRuntime.solved = true;
         st.answered = (st.answered || 0) + 1;
+        var prevSteps = trackSteps(state.track).steps;
         if (quizRuntime.firstTry) {
           st.correct = (st.correct || 0) + 1;
           st.stars = (st.stars || 0) + 1;
@@ -948,6 +1245,10 @@
           st.streak = 0;
         }
         save();
+        if (quizRuntime.firstTry) {
+          if (celebrateIfUnlocked(state.track, prevSteps)) { /* 구역 열림 축하음이 대신 울림 */ }
+          else chimeCorrect();
+        }
       } else {
         quizRuntime.chosen.push(idx);
         quizRuntime.firstTry = false;
@@ -1030,6 +1331,7 @@
     });
 
     view.innerHTML = '<div class="panel days-panel">' +
+      islandStripHTML(group === "basic" ? "basic" : "g3") +
       selector +
       '<div class="days-head">' +
         '<div class="days-title">' + title + "</div>" +
@@ -1047,6 +1349,13 @@
     var el = e.target.closest ? e.target.closest("[data-act]") : null;
     if (!el) return;
     var act = el.dataset.act;
+    if (act === "openIslandTab") {
+      state.tab = "islands";
+      save();
+      render();
+      window.scrollTo(0, 0);
+      return;
+    }
     if (act === "pickDaysGroup") {
       state.daysGroup = el.dataset.id;
       save();
@@ -1055,9 +1364,15 @@
     }
     if (act === "toggleCheck") {
       var key = el.dataset.key;
+      var track = key.indexOf("basic:") === 0 ? "basic" : "g3";
+      var prevSteps = trackSteps(track).steps;
       if (state.checks[key]) delete state.checks[key];
       else state.checks[key] = true;
       save();
+      if (state.checks[key]) {
+        var unlocked = celebrateIfUnlocked(track, prevSteps);
+        if (!unlocked) chimePop();
+      }
       renderDays();
       return;
     }
@@ -1081,8 +1396,10 @@
         state.basicParams = go.params || null;
       } else {
         state.track = "g3";
-        state.g3Topic = mod.topic;
-        state.g3Modules[mod.topic] = go.module;
+        var goTopic = mod.topic;
+        if (go.module === "g3-box") goTopic = (state.daysGroup === "g3div" ? "div" : "mul");
+        state.g3Topic = goTopic;
+        state.g3Modules[goTopic] = go.module;
         state.g3Params = go.params || null;
       }
       state.tab = "lab";
@@ -1101,6 +1418,112 @@
     save();
     render();
     window.scrollTo(0, 0);
+  }
+
+  /* ───────────────────────── 내 섬 (블록 섬 컬렉션) ───────────────────────── */
+  function renderIslands() {
+    updateAccent();
+    var view = $("view-islands");
+    if (!view) return;
+    var track = state.track;
+    var p = islandProgress(track);
+    var sel = state.islands.sel[track];
+    if (sel == null || sel < 0 || sel > ISL.COUNT - 1) sel = 0;
+    if (!p.list[sel].unlocked) sel = p.cur;
+    var hero = p.list[sel];
+    var def = hero.def;
+    var filled = hero.complete ? 6 : hero.filled;
+    var fresh = !!(celebrateRuntime && celebrateRuntime.islandId === def.id && celebrateRuntime.stage === filled &&
+      (Date.now() - celebrateRuntime.at < 15000));
+
+    var zonesHTML = "";
+    for (var i = 0; i < 6; i++) {
+      var zState = i < filled ? "done" : (i === filled && !hero.complete ? "next" : "wait");
+      var pre = zState === "done" ? "✓ " : (zState === "next" ? "▶ " : "");
+      zonesHTML += '<div class="isl-zone ' + zState + '"><span class="isl-zone-n">' + (i + 1) + "</span>" +
+        '<span class="isl-zone-name">' + def.zones[i] + "</span>" +
+        (zState === "next" ? '<span class="isl-zone-now">다음!</span>' : "") + "</div>";
+    }
+
+    var pct = Math.round((filled / 6) * 100);
+    var nextInfo;
+    if (hero.complete) {
+      if (sel < ISL.COUNT - 1) {
+        var nextDef = p.list[sel + 1].def;
+        nextInfo = "🎉 " + def.name + " 완성! <b>" + nextDef.emoji + " " + nextDef.name + "</b>이 열렸어요. 카드를 눌러 구경해 보세요!";
+      } else {
+        nextInfo = "🎉 " + def.name + " 완성! 5개 섬을 모두 채웠어요!";
+      }
+    } else if (!hero.unlocked) {
+      nextInfo = "앞 섬을 6/6 채우면 열려요! (지금 " + p.steps + " / 30 구역)";
+    } else {
+      nextInfo = "다음 구역: <b>" + def.zones[filled] + "</b> — 30일 진도 1칸을 체크하거나 퀴즈를 처음부터 5개 맞히면 열려요!";
+    }
+
+    var cards = p.list.map(function (it) {
+      var f = it.complete ? 6 : it.filled;
+      var stateLabel = it.complete ? "✓ 완성 6 / 6" : (it.unlocked ? (f > 0 ? f + " / 6 구역" : "아직 0 / 6") : "🔒 잠김");
+      var cardFresh = !!(celebrateRuntime && celebrateRuntime.islandId === it.def.id && celebrateRuntime.stage === f &&
+        (Date.now() - celebrateRuntime.at < 15000));
+      var cls = "island-card" + (it.idx === sel ? " selected" : "") + (it.complete ? " complete" : "") + (it.unlocked ? "" : " locked");
+      return '<button type="button" class="' + cls + '" data-act="pickIsland" data-idx="' + it.idx + '"' +
+        (it.unlocked ? "" : " disabled") + ' aria-label="' + it.def.name + " " + stateLabel + '">' +
+        '<div class="island-card-art">' + islandArtHTML(it.def.id, it.unlocked ? f : 0, { uid: "card" + track + it.idx, pop: cardFresh }) +
+        (it.unlocked ? "" : '<span class="island-lock" aria-hidden="true">🔒</span>') + "</div>" +
+        '<div class="island-card-name">' + it.def.emoji + " " + it.def.name + "</div>" +
+        '<div class="island-card-state">' + stateLabel + "</div>" +
+        "</button>";
+    }).join("");
+
+    var trackLabel = track === "basic" ? "기초 (6~7세)" : "초3";
+
+    view.innerHTML = '<div class="panel islands-panel">' +
+      '<div class="islands-head">' +
+        '<div class="islands-head-txt"><h2>🏝️ ' + trackLabel + " 블록 섬 컬렉션</h2>" +
+          "<p>30일 진도 1칸 = 블록 1구역! 퀴즈를 처음부터 맞히면 5개마다 보너스 1구역이에요.</p></div>" +
+        '<div class="islands-score"><b>' + p.steps + "</b><span>/ 30 구역</span></div>" +
+      "</div>" +
+      '<div class="island-hero">' +
+        '<div class="island-hero-art">' + islandArtHTML(def.id, filled, { uid: "hero" + track + def.id, pop: fresh }) + "</div>" +
+        '<div class="island-hero-info">' +
+          '<div class="island-hero-title"><span class="island-hero-name">' + def.emoji + " " + def.name + "</span>" +
+            '<span class="island-hero-stage">' + filled + " / 6 구역</span></div>" +
+          '<div class="island-hero-tagline">' + def.tagline + "</div>" +
+          '<div class="isl-zones">' + zonesHTML + "</div>" +
+          '<div class="island-hero-bar" role="progressbar" aria-valuemin="0" aria-valuemax="6" aria-valuenow="' + filled + '"><span style="width:' + pct + '%"></span></div>' +
+          '<div class="island-hero-next">' + nextInfo + "</div>" +
+          '<div class="island-hero-meta">30일 체크 <b>' + p.days + '</b>칸 · 퀴즈 정답 <b>' + p.correct + "</b>개(보너스 ⭐" + p.bonus + ")" +
+            ' <button type="button" class="btn island-go-days" data-act="islandGoDays">📅 30일 진도에서 채우기</button></div>' +
+        "</div>" +
+      "</div>" +
+      '<div class="island-grid" role="list" aria-label="섬 5개">' + cards + "</div>" +
+      '<div class="island-foot-note">기초 코스와 초3 코스의 섬 진도는 따로 쌓여요. 기록은 이 기기에 자동 저장되고 ☁️ 닉네임 + PIN 동기화에도 함께 담겨요.</div>' +
+      "</div>";
+  }
+
+  function onIslandsClick(e) {
+    var el = e.target.closest ? e.target.closest("[data-act]") : null;
+    if (!el) return;
+    var act = el.dataset.act;
+    if (act === "pickIsland") {
+      var idx = Number(el.dataset.idx);
+      var p = islandProgress(state.track);
+      if (!p.list[idx] || !p.list[idx].unlocked) {
+        toast("아직 잠긴 섬이에요! 앞 섬을 6/6 채우면 열려요");
+        return;
+      }
+      state.islands.sel[state.track] = idx;
+      save();
+      renderIslands();
+      chimePop();
+      return;
+    }
+    if (act === "islandGoDays") {
+      state.tab = "days";
+      save();
+      render();
+      window.scrollTo(0, 0);
+    }
   }
 
   /* ───────────────────────── 개념 정리 ───────────────────────── */
@@ -1231,7 +1654,8 @@
             pin: state.profile.pin,
             updatedAt: Date.now(),
             checks: state.checks,
-            quizStats: state.quizStats
+            quizStats: state.quizStats,
+            islands: { basic: trackSteps("basic"), g3: trackSteps("g3") }
           })
         }).then(function (res2) {
           if (!res2.ok) throw new Error("HTTP " + res2.status);
@@ -1243,6 +1667,7 @@
         SYNC.msg = "";
         renderSyncUI();
         if (changed && state.tab === "days") renderDays();
+        if (changed && state.tab === "islands") renderIslands();
         if (manual) toast("☁️ 동기화 완료!");
         if (doneCb) doneCb(true);
       })
@@ -1321,7 +1746,7 @@
   }
 
   /* ───────────────────────── 화면 전환 ───────────────────────── */
-  var TABS = ["lab", "quiz", "days", "concepts"];
+  var TABS = ["lab", "quiz", "days", "islands", "concepts"];
 
   function render() {
     var app = $("app");
@@ -1343,8 +1768,10 @@
     if (state.tab === "lab") renderLab();
     else if (state.tab === "quiz") renderQuiz();
     else if (state.tab === "days") renderDays();
+    else if (state.tab === "islands") renderIslands();
     else if (state.tab === "concepts") renderConcepts();
     renderSyncUI();
+    renderSoundUI();
   }
 
   /* ───────────────────────── 시작 ───────────────────────── */
@@ -1373,6 +1800,15 @@
     $("view-lab").addEventListener("click", onLabClick);
     $("view-quiz").addEventListener("click", onQuizClick);
     $("view-days").addEventListener("click", onDaysClick);
+    $("view-islands").addEventListener("click", onIslandsClick);
+
+    var soundBtn = $("soundBtn");
+    if (soundBtn) soundBtn.addEventListener("click", function () {
+      state.sound = !state.sound;
+      saveLocalOnly();
+      renderSoundUI();
+      if (state.sound) chimePop();
+    });
 
     $("syncBtn").addEventListener("click", openSyncModal);
     $("syncClose").addEventListener("click", closeSyncModal);
