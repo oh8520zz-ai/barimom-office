@@ -68,26 +68,26 @@
     { d: 9, title: "몇십몇 × 몇 (2)", desc: "32 × 2 연습", go: { module: "g3-mul-group", params: { diff: "tens", a: 32, b: 2 } } },
     { d: 10, title: "십 모형과 일 모형 나눠 곱하기", desc: "23 × 3 = 60 + 9", go: { module: "g3-mul-group", params: { diff: "tens", a: 23, b: 3 } } },
     { d: 11, title: "어떤 수 □ 찾기 (곱셈)", desc: "5 × □ = 35 → 35 ÷ 5 = 7!", go: { module: "g3-box", params: { kind: "mulR", per: 5, total: 35 } } },
-    { d: 12, title: "올림 없는 (두 자리) × (한 자리)", desc: "31 × 3", go: { module: "g3-mul-group", params: { diff: "tens", a: 31, b: 3 } } },
-    { d: 13, title: "올림 있는 (두 자리) × (한 자리)", desc: "47 × 2", go: { module: "g3-mul-group", params: { diff: "tens", a: 47, b: 2 } } },
+    { d: 12, title: "올림 없는 (두 자리) × (한 자리)", desc: "31 × 3", go: { module: "g3-mul-vert", params: { type: "2x1", a: 31, b: 3 } } },
+    { d: 13, title: "올림 있는 (두 자리) × (한 자리)", desc: "47 × 2", go: { module: "g3-mul-vert", params: { type: "2x1", a: 47, b: 2 } } },
     { d: 14, title: "2주차 체크", desc: "28 × 3 확인", go: { module: "g3-mul-group", params: { diff: "tens", a: 28, b: 3 } } },
 
     /* 3주차 */
-    { d: 15, title: "세 자리 × 한 자리 (1)", desc: "124 × 3: 백·십·일 모형으로", go: { module: "g3-mul-group", params: { diff: "hundreds", a: 124, b: 3 } } },
-    { d: 16, title: "세 자리 × 한 자리 (2)", desc: "213 × 3", go: { module: "g3-mul-group", params: { diff: "hundreds", a: 213, b: 3 } } },
+    { d: 15, title: "세 자리 × 한 자리 (1)", desc: "124 × 3: 백·십·일 모형으로", go: { module: "g3-mul-vert", params: { type: "3x1", a: 124, b: 3 } } },
+    { d: 16, title: "세 자리 × 한 자리 (2)", desc: "213 × 3", go: { module: "g3-mul-vert", params: { type: "3x1", a: 213, b: 3 } } },
     { d: 17, title: "백·십·일 모형으로 곱하기", desc: "132 × 4", go: { module: "g3-mul-group", params: { diff: "hundreds", a: 132, b: 4 } } },
     { d: 18, title: "(두 자리) × (두 자리) 넓이로 나누기", desc: "13 × 12를 네 칸으로", go: { module: "g3-mul-area", params: { a: 13, b: 12 } } },
     { d: 19, title: "넓이 모델 4칸 채우기", desc: "14 × 12", go: { module: "g3-mul-area", params: { a: 14, b: 12 } } },
-    { d: 20, title: "(두 자리) × (두 자리) 세로셈", desc: "13 × 21", go: { module: "g3-mul-area", params: { a: 13, b: 21 } } },
+    { d: 20, title: "(두 자리) × (두 자리) 세로셈", desc: "13 × 21", go: { module: "g3-mul-vert", params: { type: "2x2", a: 13, b: 21 } } },
     { d: 21, title: "3주차 체크", desc: "21 × 13 확인", go: { module: "g3-mul-area", params: { a: 21, b: 13 } } },
 
     /* 4주차 */
-    { d: 22, title: "(두 자리) × (두 자리) 연습", desc: "15 × 11", go: { module: "g3-mul-area", params: { a: 15, b: 11 } } },
+    { d: 22, title: "(두 자리) × (두 자리) 연습", desc: "15 × 11", go: { module: "g3-mul-vert", params: { type: "2x2", a: 15, b: 11 } } },
     { d: 23, title: "십의 자리 × 십의 자리", desc: "23 × 12", go: { module: "g3-mul-area", params: { a: 23, b: 12 } } },
     { d: 24, title: "문장제 곱셈 (1)", desc: "24 × 4 문제 풀기", go: { quizG3: { topic: "mul", diff: "easy" } } },
     { d: 25, title: "어떤 수 □ 찾기 ②", desc: "□ × 7 = 42 → 42 ÷ 7 = 6!", go: { module: "g3-box", params: { kind: "mulL", per: 7, total: 42 } } },
-    { d: 26, title: "세 자리 × 한 자리 도전", desc: "243 × 2", go: { module: "g3-mul-group", params: { diff: "hundreds", a: 243, b: 2 } } },
-    { d: 27, title: "(두 자리) × (두 자리) 도전", desc: "24 × 13", go: { module: "g3-mul-area", params: { a: 24, b: 13 } } },
+    { d: 26, title: "세 자리 × 한 자리 도전", desc: "243 × 2", go: { module: "g3-mul-vert", params: { type: "3x1", a: 243, b: 2 } } },
+    { d: 27, title: "(두 자리) × (두 자리) 도전", desc: "24 × 13", go: { module: "g3-mul-vert", params: { type: "2x2", a: 24, b: 13 } } },
     { d: 28, title: "곱셈 퀴즈 스피드", desc: "보통 난이도 5문제", go: { quizG3: { topic: "mul", diff: "normal" } } },
     { d: 29, title: "틀린 문제 다시 풀기", desc: "도전 난이도에 도전!", go: { quizG3: { topic: "mul", diff: "hard" } } },
     { d: 30, title: "곱셈 30일 졸업", desc: "종합 퀴즈", go: { quizG3: { topic: "mul", diff: "hard" } } }
@@ -106,30 +106,30 @@
 
     /* 2주차 */
     { d: 8, title: "십을 낱개로 바꾸기", desc: "48 ÷ 3에서 남은 십 1개는 낱개 10개!", go: { module: "g3-div-share", params: { n: 48, k: 3 } } },
-    { d: 9, title: "(두 자리) ÷ (한 자리) ①", desc: "52 ÷ 4", go: { module: "g3-div-share", params: { n: 52, k: 4 } } },
-    { d: 10, title: "(두 자리) ÷ (한 자리) ②", desc: "72 ÷ 4", go: { module: "g3-div-share", params: { n: 72, k: 4 } } },
+    { d: 9, title: "(두 자리) ÷ (한 자리) ①", desc: "52 ÷ 4", go: { module: "g3-div-vert", params: { type: "exact", n: 52, d: 4 } } },
+    { d: 10, title: "(두 자리) ÷ (한 자리) ②", desc: "72 ÷ 4", go: { module: "g3-div-vert", params: { type: "exact", n: 72, d: 4 } } },
     { d: 11, title: "등분제로 확인하기", desc: "84 ÷ 3", go: { module: "g3-div-share", params: { n: 84, k: 3 } } },
     { d: 12, title: "덜어 내기로 확인", desc: "36에서 6을 몇 번 뺄까?", go: { module: "g3-div-take", params: { n: 36, g: 6 } } },
-    { d: 13, title: "(두 자리) ÷ (한 자리) 연습", desc: "96 ÷ 4", go: { module: "g3-div-share", params: { n: 96, k: 4 } } },
-    { d: 14, title: "2주차 체크", desc: "68 ÷ 4", go: { module: "g3-div-share", params: { n: 68, k: 4 } } },
+    { d: 13, title: "(두 자리) ÷ (한 자리) 연습", desc: "96 ÷ 4", go: { module: "g3-div-vert", params: { type: "exact", n: 96, d: 4 } } },
+    { d: 14, title: "2주차 체크", desc: "68 ÷ 4", go: { module: "g3-div-vert", params: { type: "exact", n: 68, d: 4 } } },
 
     /* 3주차 */
-    { d: 15, title: "세 자리 ÷ 한 자리 (1)", desc: "369 ÷ 3", go: { module: "g3-div-share", params: { n: 369, k: 3 } } },
-    { d: 16, title: "세 자리 ÷ 한 자리 (2)", desc: "248 ÷ 2", go: { module: "g3-div-share", params: { n: 248, k: 2 } } },
+    { d: 15, title: "세 자리 ÷ 한 자리 (1)", desc: "369 ÷ 3", go: { module: "g3-div-vert", params: { type: "three", n: 369, d: 3 } } },
+    { d: 16, title: "세 자리 ÷ 한 자리 (2)", desc: "248 ÷ 2", go: { module: "g3-div-vert", params: { type: "three", n: 248, d: 2 } } },
     { d: 17, title: "백을 십으로 바꾸기", desc: "147 ÷ 3", go: { module: "g3-div-share", params: { n: 147, k: 3 } } },
-    { d: 18, title: "(세 자리) ÷ (한 자리) 연습", desc: "336 ÷ 4", go: { module: "g3-div-share", params: { n: 336, k: 4 } } },
+    { d: 18, title: "(세 자리) ÷ (한 자리) 연습", desc: "336 ÷ 4", go: { module: "g3-div-vert", params: { type: "three", n: 336, d: 4 } } },
     { d: 19, title: "덜어 내기로 크기 비교", desc: "48에서 6을 몇 번 뺄까?", go: { module: "g3-div-take", params: { n: 48, g: 6 } } },
     { d: 20, title: "몫이 한 자리인 나눗셈", desc: "54 ÷ 6", go: { module: "g3-div-take", params: { n: 54, g: 6 } } },
-    { d: 21, title: "3주차 체크", desc: "525 ÷ 5", go: { module: "g3-div-share", params: { n: 525, k: 5 } } },
+    { d: 21, title: "3주차 체크", desc: "525 ÷ 5 (중간에 몫 0!) · 세로셈으로", go: { module: "g3-div-vert", params: { type: "zero", n: 525, d: 5 } } },
 
     /* 4주차 */
     { d: 22, title: "문장제 나눗셈 (등분제)", desc: "72 ÷ 3 문제", go: { quizG3: { topic: "div", diff: "easy" } } },
     { d: 23, title: "문장제 나눗셈 (포함제)", desc: "60 ÷ 5 문제", go: { module: "g3-div-take", params: { n: 60, g: 5 } } },
     { d: 24, title: "어떤 수 □ 찾기 ②", desc: "□ ÷ 4 = 8 → 8 × 4 = 32!", go: { module: "g3-box", params: { kind: "divL", per: 8, plates: 4 } } },
-    { d: 25, title: "몫이 두 자리인 나눗셈", desc: "90 ÷ 5", go: { module: "g3-div-share", params: { n: 90, k: 5 } } },
+    { d: 25, title: "몫이 두 자리인 나눗셈", desc: "90 ÷ 5", go: { module: "g3-div-vert", params: { type: "exact", n: 90, d: 5 } } },
     { d: 26, title: "나눗셈 스피드", desc: "보통 난이도 5문제", go: { quizG3: { topic: "div", diff: "normal" } } },
     { d: 27, title: "덜어 내기 연습", desc: "42에서 7을 몇 번 뺄까?", go: { module: "g3-div-take", params: { n: 42, g: 7 } } },
-    { d: 28, title: "세 자리 ÷ 한 자리 도전", desc: "738 ÷ 3", go: { module: "g3-div-share", params: { n: 738, k: 3 } } },
+    { d: 28, title: "세 자리 ÷ 한 자리 도전", desc: "738 ÷ 3", go: { module: "g3-div-vert", params: { type: "three", n: 738, d: 3 } } },
     { d: 29, title: "틀린 문제 다시 풀기", desc: "도전 난이도에 도전!", go: { quizG3: { topic: "div", diff: "hard" } } },
     { d: 30, title: "나눗셈 30일 졸업", desc: "종합 퀴즈", go: { quizG3: { topic: "div", diff: "hard" } } }
   ];
@@ -193,11 +193,13 @@
     { section: "mul", id: "mul-2x1", icon: "🧱", title: "두 자리 × 한 자리", rule: "십의 자리와 일의 자리를 나눠서 각각 곱해요", example: "24 × 3 = (20 × 3) + (4 × 3) = 60 + 12 = 72" },
     { section: "mul", id: "mul-3x1", icon: "💯", title: "세 자리 × 한 자리", rule: "백·십·일 모형을 자리별로 곱해요", example: "124 × 3 = 300 + 60 + 12 = 372" },
     { section: "mul", id: "mul-area", icon: "⬛", title: "넓이 그림으로 (두 자리) × (두 자리)", rule: "네 칸으로 나눠 곱하고 모두 더해요", example: "13 × 12 = 100 + 30 + 20 + 6 = 156" },
+    { section: "mul", id: "mul-vert", icon: "📐", title: "곱셈 세로셈: 자릿수와 받아올림", rule: "일의 자리부터 곱하고, 10이 넘으면 받아올림 수를 윗자리 위에 작게 적어요. 두 자리 × 두 자리는 십의 자리 곱을 한 칸 왼쪽(일의 자리 0 자리 표시)부터! ", example: "47 × 6 → 7 × 6 = 42 (2 쓰고 4 올림) → 4 × 6 + 4 = 28 → 282" },
     { section: "both", id: "box-mul", icon: "🔁", title: "거꾸로 생각하기: 곱셈 ↔ 나눗셈", rule: "□ 자리를 찾을 때는 반대 계산으로! 곱했으면 나누고, 나눴으면 곱해요.", example: "5 × □ = 35 → 35 ÷ 5 = 7 · □ × 7 = 42 → 42 ÷ 7 = 6 · □ ÷ 4 = 8 → 8 × 4 = 32" },
     /* 나눗셈 */
     { section: "div", id: "div-share", icon: "📦", title: "똑같이 나누기 (등분제)", rule: "전체를 몇 묶음으로 똑같이 나눠 한 묶음의 크기를 구해요", example: "48 ÷ 3 = 16" },
     { section: "div", id: "div-take", icon: "➖", title: "덜어 내기 (포함제)", rule: "전체에서 몇씩 몇 번 뺄 수 있는지 구해요", example: "24 ÷ 4 → 4를 6번 뺄 수 있어요 = 6" },
     { section: "div", id: "div-rel", icon: "🔁", title: "곱셈과 나눗셈의 관계", rule: "곱셈식 하나로 나눗셈식 두 개를 만들 수 있어요", example: "4 × 6 = 24 → 24 ÷ 4 = 6, 24 ÷ 6 = 4" },
+    { section: "div", id: "div-vert", icon: "📏", title: "나눗셈 세로셈: 4단 리듬", rule: "① 몫 고르기 → ② 곱하기 → ③ 빼기 → ④ 내리기! 지금 수가 나누는 수보다 작으면 몫에 0을 써요. 검산은 몫 × 나누는 수 + 나머지!", example: "412 ÷ 4 = 103 (1 < 4 라서 십의 자리 몫은 0)" },
     /* 분수 */
     { section: "frac", id: "frac-meaning", icon: "🍕", title: "분수란?", rule: "전체를 똑같이 나눈 것 중 몇 부분", example: "3/4 = 전체 4칸 중 3칸" },
     { section: "frac", id: "frac-mixed", icon: "🔀", title: "가분수 ↔ 대분수", rule: "분자가 분모보다 크거나 같으면 가분수, 자연수 + 진분수는 대분수", example: "7/4 = 7 ÷ 4 = 1과 3/4" },

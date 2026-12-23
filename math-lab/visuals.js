@@ -418,6 +418,10 @@
         }
         return '<div class="cv-fd">' + rows + '<div class="cv-note">' + frac(2, 3) + "씩 6묶음 → 4 ÷ " + frac(2, 3) + " = 6</div></div>";
       }
+
+      case "mul-vert":
+      case "div-vert":
+        return (window.MATHLAB_VERT && window.MATHLAB_VERT.conceptVisual) ? window.MATHLAB_VERT.conceptVisual(id) : "";
     }
     return "";
   };

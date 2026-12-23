@@ -1014,7 +1014,275 @@ button.tf-dot:hover { filter: brightness(1.06); }
   .island-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
 
+/* ── 초3 세로셈 실험실 (곱셈·나눗셈) ── */
+#app[data-topic="vert"] { --accent: var(--amber); --accent-soft: var(--amber-soft); --accent-ink: var(--amber-ink); }
+
+.vert-mod .vtype-samples .pil { min-height: 40px; font-size: 13.5px; }
+.vert-widget { --vcell: 50px; --vlab: 42px; --vfont: 25px; --vcarry: 28px; display: flex; flex-direction: column; gap: 12px; width: 100%; align-items: center; }
+.quiz-vert-widget { --vcell: 44px; --vlab: 34px; --vfont: 22px; --vcarry: 26px; gap: 10px; }
+.quiz-vert { display: flex; flex-direction: column; align-items: center; width: 100%; }
+
+.vmodes { justify-content: center; }
+
+/* 4단 리듬 막대 */
+.vrhythm { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 4px; width: 100%; }
+.vr-item {
+  display: inline-flex; align-items: center; justify-content: center;
+  padding: 7px 11px; border-radius: 999px;
+  background: #F4EFE5; color: #8b8594;
+  font-size: 13px; font-weight: 900; line-height: 1.2; white-space: nowrap;
+  transition: transform .15s ease;
+}
+.vr-item.s1.active { background: var(--indigo-soft); color: var(--indigo-ink); box-shadow: inset 0 0 0 1.5px var(--indigo); }
+.vr-item.s2.active { background: var(--amber-soft); color: var(--amber-ink); box-shadow: inset 0 0 0 1.5px var(--amber); }
+.vr-item.s3.active { background: var(--coral-soft); color: var(--coral-ink); box-shadow: inset 0 0 0 1.5px var(--coral); }
+.vr-item.s4.active { background: var(--teal-soft); color: var(--teal-ink); box-shadow: inset 0 0 0 1.5px var(--teal); }
+.vr-item.active { transform: translateY(-1px); }
+.vr-item.off { opacity: .32; text-decoration: line-through; }
+.vr-ad { color: #c8bfa9; font-size: 12px; font-weight: 900; }
+
+/* 판 + 힌트 카드 배치 */
+.vlayout { display: flex; flex-direction: column; align-items: center; gap: 12px; width: 100%; }
+.vlayout.two { display: grid; grid-template-columns: minmax(0, 340px) minmax(200px, 250px); gap: 12px; align-items: start; justify-content: center; }
+.vwrap {
+  display: flex; flex-direction: column; align-items: center; gap: 10px;
+  width: 100%; min-width: 0; padding: 14px 10px;
+  background: var(--surface-soft); border: 1.5px solid var(--line); border-radius: 20px;
+}
+.vlayout.two .vwrap { width: auto; }
+.quiz-vert-widget .vwrap { padding: 10px 6px; gap: 8px; }
+
+/* 세로셈 판 (자릿수 칸 격자) */
+.vboard {
+  position: relative; display: grid;
+  column-gap: 4px; row-gap: 5px;
+  justify-content: center; align-items: center;
+  width: max-content; max-width: 100%;
+  padding: 2px 4px;
+}
+.vboard.vdiv { padding-bottom: 16px; }
+.vboard.mini { --vcell: 34px; --vlab: 24px; --vfont: 19px; --vcarry: 20px; column-gap: 3px; row-gap: 3px; }
+.vguide { align-self: stretch; justify-self: start; width: 0; border-left: 1.5px dashed #EADFCC; margin-left: -2.5px; z-index: 0; }
+.vg { display: flex; align-items: center; justify-content: center; min-width: 0; position: relative; z-index: 1; }
+.vg > .vcell { width: 100%; }
+.vlab { font-size: 20px; font-weight: 900; color: #8b8594; line-height: 1; text-align: center; }
+.vplus { color: #8b8594; }
+.vline { align-self: center; height: 0; border-top: 3px solid var(--ink); border-radius: 2px; z-index: 2; }
+.vdtopbar { align-self: end; height: 12px; border-top: 3px solid var(--ink); margin-bottom: 1px; z-index: 2; }
+.vplline { align-self: end; height: 0; border-top: 2.5px solid #55506a; margin-bottom: 3px; z-index: 2; }
+.vdivisor { font-size: 22px; font-weight: 900; padding-right: 3px; line-height: 1; }
+.vrbrack { font-size: 26px; font-weight: 700; color: #8b8594; line-height: 1; margin-left: -1px; padding: 0 2px; }
+
+.vhead { font-size: 11.5px; font-weight: 900; letter-spacing: -0.2px; line-height: 1; height: 16px; display: flex; align-items: center; justify-content: center; }
+.vhead.pl-o { color: var(--coral-ink); }
+.vhead.pl-t { color: var(--teal-ink); }
+.vhead.pl-v { color: var(--indigo-ink); }
+.vhead.pl-a { color: var(--amber-ink); }
+
+.vdig {
+  display: flex; align-items: center; justify-content: center;
+  width: 100%; height: var(--vcell);
+  font-size: var(--vfont); font-weight: 900; font-variant-numeric: tabular-nums; line-height: 1;
+  color: var(--ink); border-radius: 12px; transition: background .15s ease, box-shadow .15s ease;
+}
+.vdig.hi { background: var(--amber-soft); color: var(--amber-ink); box-shadow: inset 0 0 0 2.5px var(--amber); }
+.vdig.drop-src { background: var(--teal-soft); color: var(--teal-ink); box-shadow: inset 0 0 0 2.5px var(--teal); animation: vpulse-teal 1.1s ease-in-out infinite; }
+
+.vcell {
+  position: relative; display: flex; align-items: center; justify-content: center;
+  width: 100%; height: var(--vcell);
+  border-radius: 12px; border: 2px dashed #DFD5C3;
+  background: rgba(255, 255, 255, .55);
+  font-size: var(--vfont); font-weight: 900; font-variant-numeric: tabular-nums; line-height: 1;
+  color: var(--ink);
+}
+.vcell.filled { border: 2px solid var(--accent); background: #fff; box-shadow: 0 2px 0 rgba(96, 74, 28, .08); }
+.vert-widget.vert-mul .vcell.filled { border-color: var(--indigo); }
+.vert-widget.vert-div .vcell.filled { border-color: var(--teal); }
+.vcell.active {
+  border: 2px solid var(--amber); background: #FFF7D6; color: var(--amber-ink);
+  box-shadow: 0 0 0 4px rgba(255, 176, 32, .28);
+  animation: vpulse 1.5s ease-in-out infinite;
+}
+.vcell.active.shake {
+  animation: vshake .36s ease both;
+  border-color: var(--coral); background: #FFE7DF; color: var(--coral-ink);
+  box-shadow: 0 0 0 4px rgba(242, 107, 58, .22);
+}
+.vcell.fresh { animation: vpop .32s ease both; border-color: var(--green); box-shadow: 0 0 0 4px rgba(34, 160, 107, .2); }
+.vcell.focus { border-color: var(--amber); box-shadow: 0 0 0 3px rgba(255, 176, 32, .32); }
+.vcell.focus.filled { background: #FFFBF0; }
+.vcell.vcarry {
+  width: var(--vcarry) !important; height: var(--vcarry); border-radius: 50%;
+  font-size: calc(var(--vfont) * .52); font-weight: 900; border-width: 1.5px;
+  flex-shrink: 0;
+}
+.vcell.vcarry.filled { border: 1.5px solid var(--amber); background: var(--amber-soft); color: var(--amber-ink); box-shadow: none; }
+.vcell.vcarry.active { border: 1.5px solid var(--amber); background: #FFF1BF; color: var(--amber-ink); }
+.vcell.zero-holder { border: 2px dashed var(--amber); background: var(--amber-soft); color: var(--amber-ink); }
+.vcell.zero-holder.focus { border-style: solid; box-shadow: 0 0 0 4px rgba(255, 176, 32, .32); }
+.vcell.vtrap.filled { border-color: #E39A00; background: #FFF1D6; color: var(--amber-ink); box-shadow: 0 0 0 3px rgba(255, 176, 32, .25); }
+.vcell.vrem.filled { border-color: var(--coral); background: #FFE9E2; color: var(--coral-ink); box-shadow: 0 0 0 3px rgba(242, 107, 58, .18); }
+.vrem-tag {
+  position: absolute; left: 50%; bottom: -15px; transform: translateX(-50%);
+  padding: 1px 6px; border-radius: 999px; background: var(--coral); color: #fff;
+  font-size: 9.5px; font-weight: 900; line-height: 1.5; white-space: nowrap;
+}
+.drop-arrow {
+  position: absolute; top: -13px; left: 50%; transform: translateX(-50%);
+  font-size: 13px; font-weight: 900; color: var(--teal); line-height: 1;
+  animation: dropbounce .9s ease-in-out infinite; pointer-events: none;
+}
+
+/* 안내 말풍선 */
+.vmsg {
+  display: flex; align-items: center; justify-content: center;
+  width: 100%; max-width: 560px; padding: 9px 12px;
+  border-radius: 14px; font-size: 14.5px; font-weight: 800; line-height: 1.45;
+  text-align: center; word-break: keep-all;
+}
+.vmsg.tip { background: #F7F2E9; color: #5b5563; }
+.vmsg.info { background: #EEF6FF; color: #2c5d86; border: 1.5px solid #BFDCF5; }
+.vmsg.bad { background: #FFE9E2; border: 1.5px solid #F4A29A; color: #a33a2e; }
+.vmsg.hint { background: #FFF6DF; border: 1.5px solid #FFD37A; color: #7a5200; }
+
+.vsolved-sub { font-size: 13px; font-weight: 700; color: #7a5c14; }
+.vverify {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px;
+  margin-top: 5px; font-size: 14.5px; font-weight: 800; color: var(--teal-ink);
+}
+.vnote-zero {
+  display: flex; align-items: flex-start; gap: 6px; max-width: 560px;
+  padding: 6px 10px; border-radius: 10px;
+  background: var(--amber-soft); color: var(--amber-ink);
+  font-size: 12.5px; font-weight: 800; line-height: 1.45; text-align: left;
+}
+.vnote-zero .zdot {
+  display: inline-grid; place-items: center; flex-shrink: 0; margin-top: 1px;
+  line-height: 1;
+  width: 20px; height: 20px; border-radius: 50%;
+  border: 1.5px dashed var(--amber); background: #fff; font-size: 11px; font-weight: 900;
+}
+
+/* 도구 · 단계 · 키패드 */
+.vtools { display: flex; flex-wrap: wrap; gap: 7px; justify-content: center; }
+.pil.on { background: var(--amber-soft); border-color: var(--amber); color: var(--amber-ink); }
+.pil:disabled { opacity: .45; }
+.vstepwrap { display: flex; flex-direction: column; gap: 7px; width: 100%; }
+.vstep-count { text-align: center; font-size: 13px; font-weight: 800; color: #6b6672; }
+.vstep-count b { color: var(--accent-ink); }
+.vstepbar { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.vstepbar .step-btn:disabled { opacity: .42; }
+.vkeypad {
+  display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 7px;
+  width: 100%; max-width: 380px; margin: 0 auto;
+}
+.vkey {
+  min-height: 52px; border-radius: 14px;
+  border: 1.5px solid var(--line-strong); background: #fff;
+  font-size: 23px; font-weight: 900; color: var(--ink);
+  box-shadow: 0 3px 0 #E7DCC9;
+}
+.vkey:active { transform: translateY(2px); box-shadow: 0 1px 0 #E7DCC9; background: var(--accent-soft); color: var(--accent-ink); }
+
+/* 생각 힌트 곱셈표 카드 */
+.vhelper {
+  display: flex; flex-direction: column; gap: 6px;
+  width: 100%; padding: 10px 12px;
+  background: #fff; border: 1.5px solid var(--line); border-radius: 16px;
+}
+.vhelper-title { font-size: 13px; font-weight: 900; color: var(--teal-ink); }
+.vhelper-work { font-size: 13px; font-weight: 800; color: #5b5563; }
+.vhelper-work b { font-size: 17px; font-weight: 900; color: var(--ink); }
+.vh-rows { display: flex; flex-direction: column; gap: 4px; }
+.vh-row {
+  display: flex; align-items: center; justify-content: space-between; gap: 6px;
+  padding: 4px 8px; border-radius: 9px;
+  background: #FAF6EF; color: #6b6672; font-size: 13px; font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+.vh-row.ok { background: #F4FBF8; color: #2f6a58; }
+.vh-row.pick { background: var(--amber-soft); color: var(--amber-ink); box-shadow: inset 0 0 0 1.5px var(--amber); }
+.vh-row.over { background: #FFECE6; color: #a0482c; }
+.vh-tag { font-size: 11px; font-weight: 900; white-space: nowrap; }
+.vh-note { margin-top: 2px; padding: 5px 7px; border-radius: 8px; background: var(--amber-soft); color: var(--amber-ink); font-size: 12px; font-weight: 800; line-height: 1.45; }
+.quiz-hint .vh-rows { width: 100%; max-width: 340px; margin: 0 auto; }
+
+/* 개념 카드 미니 세로셈 */
+.cv-vert { display: flex; flex-direction: column; align-items: center; width: 100%; overflow-x: auto; }
+.cv-vert .vboard { padding: 0; }
+.cv-vert .vhead { font-size: 9px; height: 12px; }
+.cv-vert .vdivisor { font-size: 16px; }
+.cv-vert .vrbrack { font-size: 19px; }
+.cv-vert .vcell { border-radius: 9px; border-width: 1.5px; }
+.cv-vert .vcell.filled { border-width: 1.5px; }
+.cv-vert .vline, .cv-vert .vdtopbar { border-top-width: 2px; }
+.cv-vert .vplline { border-top-width: 2px; }
+.cv-vert .vboard.vdiv { padding-bottom: 0; }
+.cv-vert .vrem-tag { display: none; }
+
+@keyframes vpulse {
+  0%, 100% { box-shadow: 0 0 0 4px rgba(255, 176, 32, .28); }
+  50% { box-shadow: 0 0 0 7px rgba(255, 176, 32, .12); }
+}
+@keyframes vpulse-teal {
+  0%, 100% { box-shadow: inset 0 0 0 2.5px var(--teal); }
+  50% { box-shadow: inset 0 0 0 2.5px var(--teal), 0 0 0 5px rgba(14, 159, 138, .16); }
+}
+@keyframes vshake {
+  0%, 100% { transform: translateX(0); }
+  20% { transform: translateX(-5px); }
+  40% { transform: translateX(5px); }
+  60% { transform: translateX(-4px); }
+  80% { transform: translateX(3px); }
+}
+@keyframes vpop {
+  0% { transform: scale(.72); }
+  70% { transform: scale(1.08); }
+  100% { transform: scale(1); }
+}
+@keyframes dropbounce {
+  0%, 100% { transform: translate(-50%, 0); }
+  50% { transform: translate(-50%, 4px); }
+}
+
 /* ── 반응형 ── */
+@media (max-width: 780px) {
+  .vlayout.two { grid-template-columns: 1fr; }
+  .vlayout.two .vwrap { width: 100%; }
+  .vhelper { max-width: 380px; margin: 0 auto; }
+}
+
+@media (max-width: 640px) {
+  .vert-widget { --vcell: 42px; --vlab: 30px; --vfont: 22px; --vcarry: 24px; gap: 10px; }
+  .quiz-vert-widget { --vcell: 40px; --vlab: 28px; --vfont: 21px; --vcarry: 22px; }
+  .vboard { column-gap: 3px; row-gap: 4px; padding: 2px 2px; }
+  .vhead { font-size: 10px; height: 14px; }
+  .vlab { font-size: 17px; }
+  .vdivisor { font-size: 19px; }
+  .vrbrack { font-size: 22px; }
+  .vcell { border-radius: 10px; }
+  .vcell.vcarry { font-size: 11.5px; }
+  .vrhythm { gap: 3px; }
+  .vr-item { font-size: 11.5px; padding: 6px 7px; }
+  .vr-ad { font-size: 10px; }
+  .vmsg { font-size: 13.5px; padding: 8px 10px; }
+  .vnote-zero { font-size: 11.5px; }
+  .vkeypad { gap: 6px; }
+  .vkey { min-height: 48px; font-size: 21px; border-radius: 12px; }
+  .vwrap { padding: 12px 6px; }
+  .vhelper { padding: 9px 10px; }
+  .vh-row { font-size: 12.5px; }
+  .vstepbar { gap: 6px; }
+  .vstepbar .step-btn { font-size: 14px; padding: 8px 4px; }
+}
+
+@media (max-width: 360px) {
+  .vert-widget { --vcell: 38px; --vlab: 26px; --vfont: 20px; --vcarry: 22px; }
+  .quiz-vert-widget { --vcell: 36px; --vlab: 24px; --vfont: 19px; }
+  .vr-item { font-size: 10.5px; padding: 5px 6px; }
+}
+
 @media (max-width: 640px) {
   #app { padding-left: 12px; padding-right: 12px; }
   .brand-title { font-size: 19px; }

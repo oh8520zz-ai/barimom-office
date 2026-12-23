@@ -264,8 +264,8 @@
 
   var BASIC_MODULE_IDS = ["b-teen", "b-add", "b-sub", "b-group", "b-box"];
   var G3_MODULES = {
-    mul: ["g3-mul-group", "g3-mul-area", "g3-box"],
-    div: ["g3-div-share", "g3-div-take", "g3-box"],
+    mul: ["g3-mul-group", "g3-mul-area", "g3-mul-vert", "g3-box"],
+    div: ["g3-div-share", "g3-div-take", "g3-div-vert", "g3-box"],
     frac: ["g3-frac-part", "g3-frac-mixed", "g3-frac-add", "g3-frac-mult", "g3-frac-div"]
   };
   var G3_TOPICS = [
@@ -640,7 +640,100 @@
     if (topic === "mul") return genMul(diff);
     if (topic === "div") return genDiv(diff);
     if (topic === "box") return genBoxG3(diff);
+    if (topic === "vert") return genVert(diff);
     return genFrac(diff);
+  }
+
+  /* ── 초3 퀴즈: 📐 세로셈 (곱셈·나눗셈 세로셈을 직접 채우기로) ── */
+  function vertMulHasZero(x) { return String(x).indexOf("0") >= 0; }
+  function genVert(diff) {
+    var VRT = window.MATHLAB_VERT;
+    var kind, a, b, n, d, guard = 0;
+    if (diff === "easy") {
+      kind = Math.random() < 0.55 ? "mul" : "div";
+      if (kind === "mul") {
+        a = randInt(12, 49); b = randInt(2, 5);
+        while (a % 10 === 0) a = randInt(12, 49);
+      } else {
+        do {
+          d = randInt(2, 5);
+          var q0 = randInt(Math.ceil(10 / d) + 0, 9);
+          n = d * q0; guard++;
+        } while ((n < 10 || n > 45 || vertMulHasZero(n)) && guard < 40);
+      }
+    } else if (diff === "normal") {
+      var r = Math.random();
+      if (r < 0.42) {
+        kind = "mul"; a = randInt(21, 89); b = randInt(3, 9);
+        while (a % 10 === 0) a = randInt(21, 89);
+      } else if (r < 0.68) {
+        kind = "mul"; a = randInt(112, 489); b = randInt(2, 5);
+        while (a % 10 === 0) a = randInt(112, 489);
+      } else if (r < 0.88) {
+        kind = "div";
+        do {
+          d = randInt(3, 7);
+          var q1 = randInt(11, Math.floor(98 / d));
+          n = d * q1 + randInt(1, d - 1); guard++;
+        } while ((n > 99 || n % d === 0 || vertMulHasZero(Math.floor(n / d))) && guard < 40);
+      } else {
+        kind = "div";
+        do {
+          d = randInt(3, 5);
+          var q2 = randInt(21, Math.floor(999 / d));
+          n = d * q2; guard++;
+        } while ((n > 999 || n < 100 || vertMulHasZero(Math.floor(n / d))) && guard < 40);
+      }
+    } else {
+      var r2 = Math.random();
+      if (r2 < 0.4) {
+        kind = "mul"; a = randInt(13, 49); b = randInt(12, 39);
+        while (b % 10 === 0) b = randInt(12, 39);
+      } else if (r2 < 0.62) {
+        kind = "mul"; a = randInt(123, 789); b = randInt(4, 9);
+        while (a % 10 === 0) a = randInt(123, 789);
+      } else if (r2 < 0.82) {
+        kind = "div";
+        do {
+          d = randInt(3, 8);
+          var q3 = randInt(21, Math.floor(999 / d));
+          n = d * q3 + randInt(0, d - 1); guard++;
+        } while ((n > 999 || n < 120 || vertMulHasZero(Math.floor(n / d))) && guard < 40);
+      } else {
+        kind = "div";
+        do {
+          d = randInt(3, 8);
+          var kk = randInt(1, Math.floor(9 / d));
+          var hh = d * kk;
+          var tt = randInt(1, d - 1);
+          var oo = randInt(0, 9);
+          n = 100 * hh + 10 * tt + oo; guard++;
+        } while (String(Math.floor(n / d)).charAt(1) !== "0" && guard < 40);
+      }
+    }
+
+    var hintHTML, explain;
+    if (kind === "mul") {
+      hintHTML = '<div class="hint-line"><span class="tag v">자리별로</span> 일의 자리부터 곱해요. 10이 넘으면 받아올림 수를 윗자리 위에 작게 적어요!</div>' +
+        '<div class="hint-line">' + a + "은 " + Math.floor(a / 10) * 10 + " + " + (a % 10) + " → 각각 × " + b + " 해서 더해도 돼요.</div>";
+      explain = a + " × " + b + " = " + (a * b);
+    } else {
+      var firstWork = 0;
+      var fd = String(n);
+      firstWork = (d > Number(fd.charAt(0))) ? Number(fd.slice(0, 2)) : Number(fd.charAt(0));
+      hintHTML = '<div class="hint-line"><span class="tag t">생각 힌트</span> 몫을 고를 때는 ' + d + "의 곱셈표를 떠올려요.</div>" +
+        (VRT && VRT.multiplesHTML ? VRT.multiplesHTML(d, firstWork) : "");
+      var qq = Math.floor(n / d), rr = n % d;
+      explain = n + " ÷ " + d + " = " + qq + (rr > 0 ? " · 나머지 " + rr : "") +
+        (rr > 0 ? " (검산 " + qq + " × " + d + " + " + rr + " = " + n + ")" : " (검산 " + qq + " × " + d + " = " + n + ")");
+    }
+    return {
+      kind: "vert",
+      vert: kind === "mul" ? { kind: "mul", a: a, b: b } : { kind: "div", n: n, d: d },
+      id: "vert-" + Date.now() + "-" + Math.floor(Math.random() * 1e6),
+      stem: "📐 세로셈으로 계산해 보세요!" + (kind === "mul" ? " (곱셈)" : " (나눗셈)"),
+      choices: [], answer: 0, hint: hintHTML, explain: explain
+    };
   }
 
   /* ── 초3 퀴즈: 어떤 수 □ (곱셈·나눗셈 거꾸로 계산) ── */
@@ -1087,7 +1180,7 @@
   }
 
   /* ───────────────────────── 퀴즈 화면 ───────────────────────── */
-  var quizRuntime = { key: null, q: null, hintOpen: false, chosen: [], solved: false, firstTry: true };
+  var quizRuntime = { key: null, q: null, hintOpen: false, chosen: [], solved: false, firstTry: true, vertEng: null, vertId: null };
 
   function quizKey() {
     if (state.track === "basic") return "basic:" + state.quiz.basicMode;
@@ -1110,10 +1203,57 @@
     quizRuntime.solved = false;
     quizRuntime.firstTry = true;
     quizRuntime.key = quizKey();
+    quizRuntime.vertEng = null;
+    quizRuntime.vertId = null;
   }
 
   function ensureQuiz() {
     if (!quizRuntime.q || quizRuntime.key !== quizKey()) newQuestion();
+  }
+
+  /* 📐 세로셈 퀴즈: 세로셈 판 엔진을 만들어 앱의 퀴즈 기록과 연결 */
+  function ensureVertEngine() {
+    var q = quizRuntime.q;
+    if (!q || q.kind !== "vert" || !window.MATHLAB_VERT) return null;
+    if (quizRuntime.vertEng && quizRuntime.vertId === q.id) return quizRuntime.vertEng;
+    var vs = q.vert;
+    var eng = window.MATHLAB_VERT.engine({
+      kind: vs.kind, a: vs.a, b: vs.b, n: vs.n, d: vs.d,
+      quiz: true,
+      pop: chimePop,
+      onWrong: function () {
+        if (quizRuntime.solved) return;
+        if (quizRuntime.firstTry) {
+          quizRuntime.firstTry = false;
+          var st = getStats(true);
+          st.streak = 0;
+          save();
+        }
+      },
+      onSolved: function () {
+        if (quizRuntime.solved) return;
+        quizRuntime.solved = true;
+        var st = getStats(true);
+        st.answered = (st.answered || 0) + 1;
+        var prevSteps = trackSteps(state.track).steps;
+        if (quizRuntime.firstTry) {
+          st.correct = (st.correct || 0) + 1;
+          st.stars = (st.stars || 0) + 1;
+          st.streak = (st.streak || 0) + 1;
+          if (st.streak > (st.bestStreak || 0)) st.bestStreak = st.streak;
+        } else {
+          st.streak = 0;
+        }
+        save();
+        if (quizRuntime.firstTry) {
+          if (celebrateIfUnlocked(state.track, prevSteps)) { /* 구역 열림 축하음이 대신 울림 */ }
+          else chimeCorrect();
+        }
+      }
+    });
+    quizRuntime.vertEng = eng;
+    quizRuntime.vertId = q.id;
+    return eng;
   }
 
   function renderQuiz() {
@@ -1129,7 +1269,7 @@
         return V.chip(m.label, "pickBasicMode", { id: m.id }, state.quiz.basicMode === m.id);
       }).join("") + "</div>";
     } else {
-      var topics = [{ id: "mul", label: "✖️ 곱셈" }, { id: "div", label: "➗ 나눗셈" }, { id: "frac", label: "🍕 분수" }, { id: "box", label: "🔎 어떤 수 □" }];
+      var topics = [{ id: "mul", label: "✖️ 곱셈" }, { id: "div", label: "➗ 나눗셈" }, { id: "frac", label: "🍕 분수" }, { id: "box", label: "🔎 어떤 수 □" }, { id: "vert", label: "📐 세로셈" }];
       var diffs = [{ id: "easy", label: "쉬움" }, { id: "normal", label: "보통" }, { id: "hard", label: "도전" }];
       controls = '<div class="chip-row quiz-modes">' + topics.map(function (t) {
         return V.chip(t.label, "pickG3Topic", { id: t.id }, state.quiz.g3Topic === t.id);
@@ -1146,13 +1286,20 @@
       '<span class="stat-pill">📝 <b>' + (stats.answered || 0) + "</b>문제</span>" +
       "</div>";
 
-    var choicesHTML = q.choices.map(function (c, i) {
+    var isVert = q.kind === "vert";
+    var choicesHTML = isVert ? "" : q.choices.map(function (c, i) {
       var cls = "choice-btn";
       if (quizRuntime.solved && i === q.answer) cls += " correct";
       else if (quizRuntime.chosen.indexOf(i) >= 0) cls += " wrong";
       var disabled = quizRuntime.solved || quizRuntime.chosen.indexOf(i) >= 0;
       return '<button type="button" class="' + cls + '" data-act="choose" data-idx="' + i + '"' + (disabled ? " disabled" : "") + ">" + c + "</button>";
     }).join("");
+
+    var vertHTML = "";
+    if (isVert) {
+      var vEng = ensureVertEngine();
+      if (vEng) vertHTML = '<div class="quiz-vert">' + vEng.html() + "</div>";
+    }
 
     var hintOpen = quizRuntime.hintOpen;
     var feedback = "";
@@ -1162,7 +1309,7 @@
         '<div class="explain">' + (q.explain || "") + "</div>" +
         '<button type="button" class="btn primary next-btn" data-act="next">다음 문제 ▸</button>' +
         "</div>";
-    } else if (quizRuntime.chosen.length > 0) {
+    } else if (!isVert && quizRuntime.chosen.length > 0) {
       feedback = '<div class="quiz-feedback retry">아까워요! 다시 한번 골라 볼까요? <span class="muted">(틀린 답은 다시 고를 수 없어요)</span></div>';
     }
 
@@ -1170,14 +1317,15 @@
       islandStripHTML(state.track) +
       controls +
       statsHTML +
-      '<div class="quiz-card">' +
+      '<div class="quiz-card' + (isVert ? " quiz-card-vert" : "") + '">' +
         '<div class="q-stem">' + q.stem + "</div>" +
         (q.picture ? '<div class="q-pic">' + q.picture + "</div>" : "") +
+        vertHTML +
         '<div class="q-hint-area">' +
-          '<button type="button" class="hint-btn" data-act="toggleHint" aria-expanded="' + (hintOpen ? "true" : "false") + '">' + (hintOpen ? "💡 그림 힌트 숨기기" : "💡 그림 힌트 보기") + "</button>" +
+          '<button type="button" class="hint-btn" data-act="toggleHint" aria-expanded="' + (hintOpen ? "true" : "false") + '">' + (hintOpen ? "💡 힌트 숨기기" : "💡 힌트 보기") + "</button>" +
           (hintOpen ? '<div class="quiz-hint">' + q.hint + "</div>" : "") +
         "</div>" +
-        '<div class="choices">' + choicesHTML + "</div>" +
+        (isVert ? "" : '<div class="choices">' + choicesHTML + "</div>") +
         feedback +
       "</div>" +
       "</div>";
@@ -1224,6 +1372,15 @@
     if (act === "toggleHint") {
       quizRuntime.hintOpen = !quizRuntime.hintOpen;
       renderQuiz();
+      return;
+    }
+    if (quizRuntime.q && quizRuntime.q.kind === "vert" &&
+      (act === "vkey" || act === "vback" || act === "vhint" || act === "vreset" || act === "vmode" || act === "vprev" || act === "vnext" || act === "vall")) {
+      var vEng = ensureVertEngine();
+      if (vEng) {
+        vEng.act(act, el);
+        renderQuiz();
+      }
       return;
     }
     if (act === "choose") {
