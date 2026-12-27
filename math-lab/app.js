@@ -11,6 +11,9 @@
   var FIREBASE_DB_URL = "https://storybook-9f146-default-rtdb.asia-southeast1.firebasedatabase.app";
   var DB_PATH = "/math_lab";
 
+  /* 저장 상태 — 이 기기에 저장됐는지 정직하게 보여 주기 위한 기록 */
+  var SAVE = { ok: true, tested: false, at: 0, err: "", warned: false };
+
   /* ───────────────────────── 상태 ───────────────────────── */
   function defaultState() {
     return {
@@ -19,12 +22,16 @@
       basicLab: "b-teen",
       basicParams: null,
       g3Topic: "mul",
-      g3Modules: { mul: "g3-mul-group", div: "g3-div-share", frac: "g3-frac-part" },
+      g3Modules: { mul: "g3-mul-group", div: "g3-div-share", frac: "g3-frac-part", vert: "g3-vert-combo" },
       g3Params: null,
       quiz: { basicMode: "teenAdd", g3Topic: "mul", g3Diff: "easy" },
       daysGroup: "g3mul",
       checks: {},
       quizStats: {},
+      wrongBank: [],
+      comboBest: { easy: 0, normal: 0, hard: 0 },
+      comboSession: null,
+      myProblems: [],
       profile: { nick: "", pin: "" },
       sound: false,
       islands: { sel: { basic: 0, g3: 0 } }
@@ -48,19 +55,59 @@
       state.profile = Object.assign({}, def.profile, parsed.profile || {});
       state.checks = (parsed.checks && typeof parsed.checks === "object") ? parsed.checks : {};
       state.quizStats = (parsed.quizStats && typeof parsed.quizStats === "object") ? parsed.quizStats : {};
+      state.wrongBank = Array.isArray(parsed.wrongBank) ? parsed.wrongBank.filter(function (w) {
+        return w && typeof w === "object" && (w.kind === "mul" || w.kind === "div");
+      }).slice(0, 60) : [];
+      state.comboBest = Object.assign({ easy: 0, normal: 0, hard: 0 }, parsed.comboBest || {});
+      state.comboSession = (parsed.comboSession && typeof parsed.comboSession === "object") ? parsed.comboSession : null;
+      state.myProblems = Array.isArray(parsed.myProblems) ? parsed.myProblems.filter(function (w) {
+        return w && typeof w === "object" && (w.kind === "mul" || w.kind === "div");
+      }).slice(0, 12) : [];
       state.islands = Object.assign({ sel: { basic: 0, g3: 0 } }, parsed.islands || {});
       state.islands.sel = Object.assign({ basic: 0, g3: 0 }, state.islands.sel || {});
       state.sound = !!parsed.sound;
     } catch (e) { /* 손상된 저장 값은 무시 */ }
   }
 
+  /* 이 기기의 localStorage에 실제로 쓰고 읽을 수 있는지 확인 */
+  function testStorage() {
+    try {
+      var k = LS_KEY + ".probe";
+      localStorage.setItem(k, "1");
+      var v = localStorage.getItem(k);
+      localStorage.removeItem(k);
+      if (v !== "1") { SAVE.ok = false; SAVE.err = "unavailable"; }
+    } catch (e) {
+      SAVE.ok = false;
+      SAVE.err = (e && e.name) ? e.name : "unavailable";
+    }
+    SAVE.tested = true;
+    renderSaveBadge();
+  }
+
   function saveLocalOnly() {
-    try { localStorage.setItem(LS_KEY, JSON.stringify(state)); } catch (e) { /* 저장 공간 부족 등 무시 */ }
+    try {
+      localStorage.setItem(LS_KEY, JSON.stringify(state));
+      SAVE.ok = true;
+      SAVE.err = "";
+      SAVE.at = Date.now();
+      return true;
+    } catch (e) {
+      SAVE.ok = false;
+      SAVE.err = (e && e.name) ? e.name : "error";
+      renderSaveBadge();
+      return false;
+    }
   }
 
   var pushTimer = null;
   function save() {
-    saveLocalOnly();
+    var ok = saveLocalOnly();
+    renderSaveBadge();
+    if (!ok && !SAVE.warned) {
+      SAVE.warned = true;
+      toast("⚠️ 이 기기에 저장이 안 돼요! 사파리 비공개 모드나 앱 미리보기가 아닌지 확인해 주세요");
+    }
     scheduleSyncPush();
   }
 
@@ -89,6 +136,50 @@
       el.hidden = true;
       el.classList.remove("show");
     }, 2400);
+  }
+
+  /* ───────────────────────── 저장 배지 · 경고 (정직한 저장 상태) ───────────────────────── */
+  function escHtml(s) {
+    return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  }
+  function fmtTime(ts) {
+    try {
+      var d = new Date(ts);
+      var h = d.getHours(), m = d.getMinutes();
+      var ap = h < 12 ? "오전" : "오후";
+      var hh = h % 12; if (hh === 0) hh = 12;
+      return ap + " " + hh + ":" + (m < 10 ? "0" + m : m);
+    } catch (e) { return ""; }
+  }
+  function renderSaveBadge() {
+    var badge = $("saveBadge"), warn = $("saveWarn"), info = $("syncSaveInfo");
+    var syncOn = !!(state.profile.nick && state.profile.pin);
+    var syncState = (typeof SYNC !== "undefined" && SYNC) ? SYNC.state : "off";
+    var html = "", warnText = "";
+    if (!SAVE.ok) {
+      html = "⚠️ 이 기기에 저장이 안 돼요 — 기록이 사라질 수 있어요";
+      warnText = "⚠️ 이 기기에 저장할 수 없어요. 사파리 비공개 모드거나 카톡·앱 안의 미리보기로 열었다면 기록이 사라질 수 있어요. 사파리에서 다시 열거나 ☁️ 동기화를 켜 주세요.";
+    } else if (syncOn && syncState === "error") {
+      html = "⚠️ ☁️ 동기화가 안 돼요 · 이 기기에는 " + (SAVE.at ? fmtTime(SAVE.at) + " 저장됨" : "저장 중");
+      warnText = "☁️ 다른 기기와 동기화가 안 되고 있어요. 이 기기에는 저장되고 있어요. 인터넷 연결을 확인하거나 ☁️ 동기화에서 ‘지금 동기화’를 눌러 보세요.";
+    } else if (syncOn && (syncState === "saved" || syncState === "saving" || syncState === "loading")) {
+      html = "☁️ " + escHtml(state.profile.nick) + " 동기화됨 · 💾 이 기기에 " + (SAVE.at ? fmtTime(SAVE.at) : "") + " 저장됨";
+    } else if (SAVE.at) {
+      html = "💾 이 기기에 저장됨 · " + fmtTime(SAVE.at);
+    } else {
+      html = "💾 이 기기에 자동 저장돼요";
+    }
+    if (badge) {
+      if (badge.innerHTML !== html) badge.innerHTML = html;
+      badge.className = "save-badge" + (SAVE.ok && !(syncOn && syncState === "error") ? "" : " warn");
+    }
+    if (warn) {
+      if (warn.textContent !== warnText) warn.textContent = warnText;
+      warn.hidden = !warnText;
+    }
+    if (info) {
+      info.textContent = "이 기기 저장: " + (SAVE.ok ? ("✓ 정상" + (SAVE.at ? " (" + fmtTime(SAVE.at) + ")" : "")) : "⚠️ 안 됨 (" + (SAVE.err || "unknown") + ")");
+    }
   }
 
   /* ───────────────────────── 효과음 (Web Audio · 기본 꺼짐) ───────────────────────── */
@@ -149,7 +240,62 @@
       if (track === "basic" ? k.indexOf("basic:") === 0 : k.indexOf("g3:") === 0) correct += (st.correct || 0);
     });
     var bonus = Math.floor(correct / 5);
-    return { days: dayCount, correct: correct, bonus: bonus, steps: Math.min(30, dayCount + bonus) };
+    /* 30일 체크 1칸 + 퀴즈 정답 5개 = 1구역, 최대 10섬×6 = 60구역 */
+    return { days: dayCount, correct: correct, bonus: bonus, steps: Math.min(ISL.TOTAL, dayCount + bonus) };
+  }
+
+  /* ───────────────────────── 세로셈 기록 · 오답 노트 ───────────────────────── */
+  function vertProblemId(p) {
+    return p.kind === "mul" ? ("mul:" + p.a + "x" + p.b) : ("div:" + p.n + "/" + p.d);
+  }
+  function getVertStats(statKey) {
+    var st = state.quizStats[statKey];
+    if (!st || typeof st !== "object") {
+      st = state.quizStats[statKey] = { answered: 0, correct: 0, stars: 0, streak: 0, bestStreak: 0 };
+    }
+    return st;
+  }
+  /* 세로셈 놀이터(콤보·빈칸·탐정·오답·내 문제·실험실) 풀이 결과를 퀴즈 기록에 저장
+   * clean = 첫 시도에 틀리지 않고 맞힘 → correct·stars·streak 증가 → 섬 구역 보너스로 이어짐 */
+  function recordVert(info) {
+    var prevSteps = trackSteps("g3").steps;
+    var st = getVertStats(info.statKey);
+    st.answered = (st.answered || 0) + 1;
+    if (info.clean) {
+      st.correct = (st.correct || 0) + 1;
+      st.stars = (st.stars || 0) + 1;
+      st.streak = (st.streak || 0) + 1;
+      if (st.streak > (st.bestStreak || 0)) st.bestStreak = st.streak;
+    } else {
+      st.streak = 0;
+    }
+    save();
+    var unlocked = false;
+    if (info.clean) unlocked = celebrateIfUnlocked("g3", prevSteps);
+    return { unlocked: unlocked, steps: trackSteps("g3").steps };
+  }
+  function wrongAdd(p, diff, source) {
+    if (!p) return "";
+    var id = vertProblemId(p);
+    if (!Array.isArray(state.wrongBank)) state.wrongBank = [];
+    var list = state.wrongBank;
+    for (var i = 0; i < list.length; i++) {
+      if (list[i] && list[i].id === id) { list[i].ts = Date.now(); save(); return id; }
+    }
+    list.unshift({
+      id: id, kind: p.kind, a: p.a, b: p.b, n: p.n, d: p.d,
+      diff: diff || "normal", source: source || "", ts: Date.now()
+    });
+    if (list.length > 60) state.wrongBank = list.slice(0, 60);
+    save();
+    return id;
+  }
+  function wrongRemove(id) {
+    if (!id || !Array.isArray(state.wrongBank)) return false;
+    var before = state.wrongBank.length;
+    state.wrongBank = state.wrongBank.filter(function (x) { return x && x.id !== id; });
+    if (state.wrongBank.length !== before) { save(); return true; }
+    return false;
   }
 
   function islandProgress(track) {
@@ -163,10 +309,10 @@
         idx: idx, def: isl, filled: filled,
         unlocked: steps >= start,
         complete: filled === 6,
-        current: idx === cur && steps < 30
+        current: idx === cur && steps < ISL.TOTAL
       };
     });
-    return { steps: steps, days: t.days, bonus: t.bonus, correct: t.correct, cur: cur, list: list, completeAll: steps >= 30 };
+    return { steps: steps, days: t.days, bonus: t.bonus, correct: t.correct, cur: cur, list: list, completeAll: steps >= ISL.TOTAL, total: ISL.TOTAL };
   }
 
   function sparkleSpans() {
@@ -210,7 +356,7 @@
   function celebrateIfUnlocked(track, prevSteps) {
     var now = trackSteps(track).steps;
     if (prevSteps != null && now > prevSteps) {
-      var stepNo = now;                                   // 1..30
+      var stepNo = now;                                   // 1..60
       var islandIdx = Math.min(ISL.COUNT - 1, Math.floor((stepNo - 1) / 6));
       var zoneNum = ((stepNo - 1) % 6) + 1;
       var isl = ISL.list[islandIdx];
@@ -219,10 +365,11 @@
       if (islandDone) {
         msg = islandIdx < ISL.COUNT - 1
           ? isl.name + " 완성! 다음 섬 " + ISL.list[islandIdx + 1].name + "이 열렸어요!"
-          : isl.name + " 완성! 드디어 5개 섬을 모두 채웠어요!";
+          : isl.name + " 완성! 드디어 " + ISL.COUNT + "개 섬을 모두 채웠어요!";
       } else {
         msg = isl.emoji + " " + isl.name + " " + zoneNum + "/6 · " + isl.zones[zoneNum - 1] + " 구역이 열렸어요!";
       }
+      if (state.islands && state.islands.sel) state.islands.sel[track] = islandIdx;
       showCelebrate(msg, isl.id, zoneNum, islandDone);
       chimeUnlock();
       return true;
@@ -237,13 +384,13 @@
     var def = cur.def;
     var filled = cur.complete ? 6 : cur.filled;
     if (p.completeAll) filled = 6;
-    var pct = Math.round((p.steps / 30) * 100);
+    var pct = Math.round((p.steps / ISL.TOTAL) * 100);
     var zoneDots = "";
     for (var i = 0; i < 6; i++) {
       zoneDots += '<span class="strip-zone' + (i < filled ? " on" : "") + (i === filled && !cur.complete ? " next" : "") + '"></span>';
     }
     var status;
-    if (p.completeAll) status = "🎉 5개 섬 모두 완성!";
+    if (p.completeAll) status = "🎉 " + ISL.COUNT + "개 섬 모두 완성!";
     else if (cur.complete) status = "다음 섬 " + p.list[Math.min(ISL.COUNT - 1, cur.idx + 1)].def.name + "이 열렸어요!";
     else status = "다음 구역: " + def.zones[filled] + " · 30일 체크 1칸 또는 퀴즈 정답 5개면 열려요!";
     return '<div class="island-strip">' +
@@ -266,12 +413,14 @@
   var G3_MODULES = {
     mul: ["g3-mul-group", "g3-mul-area", "g3-mul-vert", "g3-box"],
     div: ["g3-div-share", "g3-div-take", "g3-div-vert", "g3-box"],
-    frac: ["g3-frac-part", "g3-frac-mixed", "g3-frac-add", "g3-frac-mult", "g3-frac-div"]
+    frac: ["g3-frac-part", "g3-frac-mixed", "g3-frac-add", "g3-frac-mult", "g3-frac-div"],
+    vert: ["g3-vert-combo", "g3-vert-blank", "g3-vert-detective", "g3-vert-wrong", "g3-vert-custom"]
   };
   var G3_TOPICS = [
     { id: "mul", label: "✖️ 곱셈" },
     { id: "div", label: "➗ 나눗셈" },
-    { id: "frac", label: "🍕 분수" }
+    { id: "frac", label: "🍕 분수" },
+    { id: "vert", label: "📐 세로셈" }
   ];
 
   function updateAccent() {
@@ -322,6 +471,23 @@
     }
   }
 
+  function labOpts() {
+    return {
+      toast: toast, chime: chimeCorrect, pop: chimePop,
+      state: state, save: save,
+      getSteps: function () { return trackSteps("g3").steps; },
+      recordVert: recordVert,
+      wrongAdd: wrongAdd, wrongRemove: wrongRemove,
+      /* 세로셈 실험실(g3-mul-vert · g3-div-vert)에서 문제를 다 풀면 기록에 저장하고 섬 구역까지 이어 줌 */
+      onWrong: function (p) { wrongAdd(p, "normal", "lab"); },
+      onSolved: function (p, clean) {
+        var res = recordVert({ statKey: "g3:vert:lab", clean: clean, problem: p, diff: "normal", mode: "lab" });
+        if (clean && !res.unlocked) chimeCorrect();
+      },
+      goModule: function (mid) { goModule("g3", "vert", mid); }
+    };
+  }
+
   function mountLab(moduleId, params) {
     var mount = $("labMount");
     if (!mount) return;
@@ -330,7 +496,7 @@
     if (labRuntime.id !== moduleId || labRuntime.sig !== sig || !labRuntime.ctl) {
       labRuntime.id = moduleId;
       labRuntime.sig = sig;
-      labRuntime.ctl = LABS[moduleId].create(params || null, { toast: toast, chime: chimeCorrect, pop: chimePop });
+      labRuntime.ctl = LABS[moduleId].create(params || null, labOpts());
     }
     mount.innerHTML = labRuntime.ctl.html();
   }
@@ -361,10 +527,29 @@
       return;
     }
     if (labRuntime.ctl && labRuntime.ctl.onClick) {
-      var html = labRuntime.ctl.onClick(act, el);
+      var ctl = labRuntime.ctl;
+      var html = ctl.onClick(act, el);
       var mount = $("labMount");
-      if (html && mount) mount.innerHTML = html;
+      /* 모듈 안에서 다른 모듈로 이동한 경우(ctl 교체)에는 새 화면을 덮어쓰지 않음 */
+      if (labRuntime.ctl === ctl && html && mount) mount.innerHTML = html;
     }
+  }
+
+  /* 실험실 모듈 이동 (예: 오답 노트 → 연속 도전) */
+  function goModule(track, topic, moduleId) {
+    state.track = track;
+    if (track === "g3") {
+      state.g3Topic = topic;
+      state.g3Modules[topic] = moduleId;
+      state.g3Params = null;
+    } else {
+      state.basicLab = moduleId;
+      state.basicParams = null;
+    }
+    state.tab = "lab";
+    save();
+    render();
+    window.scrollTo(0, 0);
   }
 
   /* ───────────────────────── 퀴즈 문제 생성 ───────────────────────── */
@@ -1227,6 +1412,7 @@
           quizRuntime.firstTry = false;
           var st = getStats(true);
           st.streak = 0;
+          wrongAdd(q.vert, state.quiz.g3Diff, "quiz");
           save();
         }
       },
@@ -1241,6 +1427,7 @@
           st.stars = (st.stars || 0) + 1;
           st.streak = (st.streak || 0) + 1;
           if (st.streak > (st.bestStreak || 0)) st.bestStreak = st.streak;
+          wrongRemove(vertProblemId(q.vert));
         } else {
           st.streak = 0;
         }
@@ -1277,6 +1464,16 @@
         '<div class="chip-row quiz-modes">' + diffs.map(function (d) {
           return V.chip(d.label, "pickG3Diff", { id: d.id }, state.quiz.g3Diff === d.id);
         }).join("") + "</div>";
+      if (state.quiz.g3Topic === "vert") {
+        var wbN = (state.wrongBank || []).length;
+        controls += '<div class="chip-row vert-quick" role="group" aria-label="세로셈 놀이터 바로 가기">' +
+          '<button type="button" class="pil" data-act="openVertGame" data-id="g3-vert-combo">🔥 연속 도전</button>' +
+          '<button type="button" class="pil" data-act="openVertGame" data-id="g3-vert-blank">🕵️ 빈칸 □</button>' +
+          '<button type="button" class="pil" data-act="openVertGame" data-id="g3-vert-detective">🕵️ 틀린 곳 탐정</button>' +
+          '<button type="button" class="pil" data-act="openVertGame" data-id="g3-vert-wrong">🔁 오답 노트 (' + wbN + ')</button>' +
+          '<button type="button" class="pil" data-act="openVertGame" data-id="g3-vert-custom">✏️ 내 문제</button>' +
+          "</div>";
+      }
     }
 
     var statsHTML = '<div class="quiz-stats">' +
@@ -1340,6 +1537,10 @@
       save();
       render();
       window.scrollTo(0, 0);
+      return;
+    }
+    if (act === "openVertGame") {
+      goModule("g3", "vert", el.dataset.id || "g3-vert-combo");
       return;
     }
     if (act === "pickBasicMode") {
@@ -1609,12 +1810,12 @@
         var nextDef = p.list[sel + 1].def;
         nextInfo = "🎉 " + def.name + " 완성! <b>" + nextDef.emoji + " " + nextDef.name + "</b>이 열렸어요. 카드를 눌러 구경해 보세요!";
       } else {
-        nextInfo = "🎉 " + def.name + " 완성! 5개 섬을 모두 채웠어요!";
+        nextInfo = "🎉 " + def.name + " 완성! " + ISL.COUNT + "개 섬을 모두 채웠어요!";
       }
     } else if (!hero.unlocked) {
-      nextInfo = "앞 섬을 6/6 채우면 열려요! (지금 " + p.steps + " / 30 구역)";
+      nextInfo = "앞 섬을 6/6 채우면 열려요! (지금 " + p.steps + " / " + ISL.TOTAL + " 구역)";
     } else {
-      nextInfo = "다음 구역: <b>" + def.zones[filled] + "</b> — 30일 진도 1칸을 체크하거나 퀴즈를 처음부터 5개 맞히면 열려요!";
+      nextInfo = "다음 구역: <b>" + def.zones[filled] + "</b> — 30일 진도 1칸을 체크하거나 퀴즈·세로셈을 처음부터 5개 맞히면 열려요!";
     }
 
     var cards = p.list.map(function (it) {
@@ -1637,8 +1838,8 @@
     view.innerHTML = '<div class="panel islands-panel">' +
       '<div class="islands-head">' +
         '<div class="islands-head-txt"><h2>🏝️ ' + trackLabel + " 블록 섬 컬렉션</h2>" +
-          "<p>30일 진도 1칸 = 블록 1구역! 퀴즈를 처음부터 맞히면 5개마다 보너스 1구역이에요.</p></div>" +
-        '<div class="islands-score"><b>' + p.steps + "</b><span>/ 30 구역</span></div>" +
+          "<p>30일 진도 1칸 = 블록 1구역! 퀴즈·세로셈 연습을 처음부터 맞히면 5개마다 보너스 1구역이에요.</p></div>" +
+        '<div class="islands-score"><b>' + p.steps + "</b><span>/ " + ISL.TOTAL + " 구역</span></div>" +
       "</div>" +
       '<div class="island-hero">' +
         '<div class="island-hero-art">' + islandArtHTML(def.id, filled, { uid: "hero" + track + def.id, pop: fresh }) + "</div>" +
@@ -1653,7 +1854,7 @@
             ' <button type="button" class="btn island-go-days" data-act="islandGoDays">📅 30일 진도에서 채우기</button></div>' +
         "</div>" +
       "</div>" +
-      '<div class="island-grid" role="list" aria-label="섬 5개">' + cards + "</div>" +
+      '<div class="island-grid" role="list" aria-label="섬 ' + ISL.COUNT + '개">' + cards + "</div>" +
       '<div class="island-foot-note">기초 코스와 초3 코스의 섬 진도는 따로 쌓여요. 기록은 이 기기에 자동 저장되고 ☁️ 닉네임 + PIN 동기화에도 함께 담겨요.</div>' +
       "</div>";
   }
@@ -1730,17 +1931,20 @@
   }
 
   function renderSyncUI() {
-    var label = $("syncLabel"), dot = $("syncDot"), status = $("syncStatus");
+    var label = $("syncLabel"), dot = $("syncDot"), status = $("syncStatus"), pill = $("syncBtn");
     var on = !!(state.profile.nick && state.profile.pin);
-    if (label) label.textContent = on ? "☁️ " + state.profile.nick : "☁️ 동기화";
+    var bad = on && (SYNC.state === "error" || SYNC.state === "offline");
+    if (label) label.textContent = on ? (SYNC.state === "error" ? "⚠️ " + state.profile.nick : "☁️ " + state.profile.nick) : "☁️ 동기화";
     if (dot) {
-      dot.className = "sync-dot" + (on ? " on" : "") + (SYNC.state === "error" || SYNC.state === "offline" ? " warn" : "");
+      dot.className = "sync-dot" + (on ? " on" : "") + (bad ? " warn" : "");
     }
+    if (pill) pill.classList.toggle("warn", !!(on && SYNC.state === "error"));
     if (status) status.textContent = syncStatusText();
     var btnNow = $("syncNow");
     if (btnNow) btnNow.disabled = !on;
     var btnOff = $("syncOff");
     if (btnOff) btnOff.disabled = !on;
+    renderSaveBadge();
   }
 
   function mergeRemote(remote) {
@@ -1766,6 +1970,42 @@
           changed = true;
         }
       });
+    }
+    /* 오답 노트 · 최고 콤보 · 내가 만든 문제도 기기끼리 합쳐요 (기존 기록은 그대로 둠) */
+    if (Array.isArray(remote.wrongBank) && remote.wrongBank.length) {
+      if (!Array.isArray(state.wrongBank)) state.wrongBank = [];
+      var haveW = {};
+      state.wrongBank.forEach(function (w) { if (w) haveW[w.id] = true; });
+      remote.wrongBank.forEach(function (w) {
+        if (!w || typeof w !== "object" || (w.kind !== "mul" && w.kind !== "div")) return;
+        if (typeof w.id !== "string") w.id = vertProblemId(w);
+        if (haveW[w.id]) return;
+        state.wrongBank.push(w);
+        haveW[w.id] = true;
+        changed = true;
+      });
+      if (state.wrongBank.length > 60) state.wrongBank = state.wrongBank.slice(0, 60);
+    }
+    if (remote.comboBest && typeof remote.comboBest === "object") {
+      if (!state.comboBest) state.comboBest = { easy: 0, normal: 0, hard: 0 };
+      ["easy", "normal", "hard"].forEach(function (d) {
+        var rv = Number(remote.comboBest[d]) || 0;
+        if (rv > (state.comboBest[d] || 0)) { state.comboBest[d] = rv; changed = true; }
+      });
+    }
+    if (Array.isArray(remote.myProblems) && remote.myProblems.length) {
+      if (!Array.isArray(state.myProblems)) state.myProblems = [];
+      var haveP = {};
+      state.myProblems.forEach(function (w) { if (w) haveP[w.id] = true; });
+      remote.myProblems.forEach(function (w) {
+        if (!w || typeof w !== "object" || (w.kind !== "mul" && w.kind !== "div")) return;
+        if (typeof w.id !== "string") w.id = vertProblemId(w);
+        if (haveP[w.id]) return;
+        state.myProblems.push(w);
+        haveP[w.id] = true;
+        changed = true;
+      });
+      if (state.myProblems.length > 12) state.myProblems = state.myProblems.slice(0, 12);
     }
     return changed;
   }
@@ -1812,6 +2052,9 @@
             updatedAt: Date.now(),
             checks: state.checks,
             quizStats: state.quizStats,
+            wrongBank: state.wrongBank || [],
+            comboBest: state.comboBest || {},
+            myProblems: state.myProblems || [],
             islands: { basic: trackSteps("basic"), g3: trackSteps("g3") }
           })
         }).then(function (res2) {
@@ -1825,6 +2068,7 @@
         renderSyncUI();
         if (changed && state.tab === "days") renderDays();
         if (changed && state.tab === "islands") renderIslands();
+        if (changed && state.tab === "quiz") renderQuiz();
         if (manual) toast("☁️ 동기화 완료!");
         if (doneCb) doneCb(true);
       })
@@ -1933,7 +2177,10 @@
 
   /* ───────────────────────── 시작 ───────────────────────── */
   function init() {
+    testStorage();
     loadState();
+    // 예전 버전에서 저장한 기록에 새 항목(오답 노트 등)을 더해 한 번 다시 저장 (기존 기록은 그대로)
+    if (SAVE.ok) saveLocalOnly();
 
     $("trackSwitch").addEventListener("click", function (e) {
       var btn = e.target.closest ? e.target.closest(".track-btn") : null;
@@ -1994,6 +2241,12 @@
     });
 
     render();
+    renderSaveBadge();
+
+    // 사파리가 저장 공간을 함부로 지우지 않도록 영구 저장을 요청 (지원하는 브라우저만)
+    try {
+      if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(function () {});
+    } catch (e) { /* 무시 */ }
 
     // 서비스워커 등록 (오프라인 PWA)
     if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost")) {

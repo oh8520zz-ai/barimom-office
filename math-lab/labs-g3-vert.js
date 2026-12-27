@@ -385,7 +385,11 @@
     if (c.lead) cls += " vlead";
     if (c.trap) cls += " vtrap";
     if (c.rem) cls += " vrem";
+    if (view.given && view.given[c.key] != null) cls += " vgiven";
     if (val != null) cls += " filled";
+    if (view.tapAction) cls += " vcell-tap";
+    if (view.detNope && view.detNope === c.key) cls += " det-nope";
+    if (view.detCaught && view.detCaught === c.key) cls += " det-caught";
     if (c.key === view.activeKey) cls += " active";
     if (c.key === view.activeKey && c.key === view.wrongKey) cls += " shake";
     if (c.key === view.freshKey) cls += " fresh";
@@ -395,7 +399,9 @@
     var inner = val != null ? esc(val) : "";
     if (c.key === view.dropKey) inner = '<span class="drop-arrow" aria-hidden="true">↓</span>' + inner;
     if (c.rem && val != null) inner += '<span class="vrem-tag">나머지</span>';
-    return '<div class="' + cls + '" data-key="' + esc(c.key) + '">' + inner + "</div>";
+    var attrs = ' data-key="' + esc(c.key) + '"';
+    if (view.tapAction) attrs += ' data-act="' + esc(view.tapAction) + '" role="button" tabindex="0"';
+    return '<div class="' + cls + '"' + attrs + ">" + inner + "</div>";
   }
 
   function renderMulBoard(m, view) {
@@ -456,8 +462,11 @@
     if (nb === 2) {
       for (var c2 = 0; c2 < W; c2++) {
         if (c2 === W - 1) {
-          var zcls = "vcell zero-holder" + (view.focus && view.focus.p2 === c2 ? " focus" : "");
-          h += gcell(2 + c2, rP2, "", '<div class="' + zcls + '" aria-label="일의 자리 0 자리 표시">0</div>');
+          var zcls = "vcell zero-holder" + (view.focus && view.focus.p2 === c2 ? " focus" : "") +
+            (view.tapAction ? " vcell-tap" : "") +
+            (view.detNope === "p2-zero" ? " det-nope" : "");
+          var zattrs = view.tapAction ? ' data-key="p2-zero" data-act="' + esc(view.tapAction) + '" role="button" tabindex="0"' : "";
+          h += gcell(2 + c2, rP2, "", '<div class="' + zcls + '" aria-label="일의 자리 0 자리 표시"' + zattrs + ">0</div>");
           continue;
         }
         var key2 = "p2-" + c2;
@@ -563,16 +572,23 @@
     var kind = spec.kind;
     var m = kind === "mul" ? buildMul(spec.a, spec.b) : buildDiv(spec.n, spec.d);
     var quiz = !!spec.quiz;
-    var st = { mode: "direct", filled: {}, step: 0, hintOn: false, wrongKey: null, wrongMsg: "", freshKey: null, solved: false };
-    var TOTAL = m.order.length;
+    var GIVEN = spec.given || {};
+    var hideModes = spec.hideModes != null ? !!spec.hideModes : quiz;
+    var hideTools = !!spec.hideTools;
+    /* given: 미리 보여 주는(이미 채워진) 칸 — 빈칸 세로셈·탐정 모드에서 씀 */
+    var ORDER = m.order.filter(function (k) { return GIVEN[k] == null; });
+    var st = { mode: "direct", filled: {}, step: 0, hintOn: false, wrongKey: null, wrongMsg: "", freshKey: null, solved: false, clean: true };
+    var TOTAL = ORDER.length;
 
     function filledValues() {
+      var f = {};
+      Object.keys(GIVEN).forEach(function (k) { f[k] = GIVEN[k]; });
       if (st.mode === "steps") {
-        var f = {};
-        for (var i = 0; i < st.step && i < TOTAL; i++) f[m.order[i]] = m.cells[m.order[i]].val;
+        for (var i = 0; i < st.step && i < TOTAL; i++) f[ORDER[i]] = m.cells[ORDER[i]].val;
         return f;
       }
-      return st.filled;
+      Object.keys(st.filled).forEach(function (k2) { f[k2] = st.filled[k2]; });
+      return f;
     }
     function isSolved() {
       if (st.mode === "steps") return st.step >= TOTAL;
@@ -580,21 +596,21 @@
     }
     function activeKey() {
       if (isSolved()) return null;
-      if (st.mode === "steps") return m.order[st.step];
+      if (st.mode === "steps") return ORDER[st.step];
       for (var i = 0; i < TOTAL; i++) {
-        if (st.filled[m.order[i]] == null) return m.order[i];
+        if (st.filled[ORDER[i]] == null) return ORDER[i];
       }
       return null;
     }
     function lastFilledKey() {
       for (var i = TOTAL - 1; i >= 0; i--) {
-        if (st.filled[m.order[i]] != null) return m.order[i];
+        if (st.filled[ORDER[i]] != null) return ORDER[i];
       }
       return null;
     }
 
     function doKey(digit) {
-      if (quiz && st.solved) return;
+      if (st.solved) return;
       if (isSolved()) return;
       var key = activeKey();
       if (!key) return;
@@ -612,6 +628,7 @@
         st.wrongKey = key;
         st.wrongMsg = cell.wrong;
         st.hintOn = false;
+        st.clean = false;
         if (spec.onWrong) spec.onWrong({ key: key, digit: digit, cell: cell });
       }
     }
@@ -627,7 +644,7 @@
     }
 
     function doReset() {
-      st.filled = {}; st.step = 0; st.hintOn = false; st.wrongKey = null; st.wrongMsg = ""; st.freshKey = null; st.solved = false;
+      st.filled = {}; st.step = 0; st.hintOn = false; st.wrongKey = null; st.wrongMsg = ""; st.freshKey = null; st.solved = false; st.clean = true;
     }
 
     function doHint() {
@@ -649,7 +666,7 @@
       var before = st.step;
       st.step = V.clamp(st.step + dir, 0, TOTAL);
       st.hintOn = false;
-      if (st.step > before) st.freshKey = m.order[st.step - 1];
+      if (st.step > before) st.freshKey = ORDER[st.step - 1];
       else st.freshKey = null;
       if (st.step === TOTAL && before < TOTAL && spec.chime) spec.chime();
     }
@@ -657,7 +674,7 @@
       if (st.mode !== "steps") return;
       var before = st.step;
       st.step = TOTAL;
-      st.freshKey = TOTAL > 0 ? m.order[TOTAL - 1] : null;
+      st.freshKey = TOTAL > 0 ? ORDER[TOTAL - 1] : null;
       if (before < TOTAL && spec.chime) spec.chime();
     }
 
@@ -680,7 +697,7 @@
       var akey = activeKey();
       var activeCell = akey ? m.cells[akey] : null;
       var previousCell = null;
-      if (st.mode === "steps" && st.step > 0) previousCell = m.cells[m.order[Math.min(st.step, TOTAL) - 1]];
+      if (st.mode === "steps" && st.step > 0) previousCell = m.cells[ORDER[Math.min(st.step, TOTAL) - 1]];
       var lastDirect = st.mode !== "steps" ? (lastFilledKey() ? m.cells[lastFilledKey()] : null) : null;
       var focusCell = null;
       if (st.hintOn && activeCell) focusCell = activeCell;
@@ -690,6 +707,7 @@
       var view = {
         filled: filled, activeKey: akey, freshKey: st.freshKey,
         wrongKey: (st.wrongKey === akey ? st.wrongKey : null),
+        given: GIVEN, tapAction: null, detNope: null, detCaught: null,
         focus: null, focusCells: null, focusGiven: null, dropKey: null, dropSource: null, lane: null,
         mini: false
       };
@@ -701,7 +719,7 @@
             p1: focusCell.focus.p1, p2: focusCell.focus.p2
           };
         }
-        var laneCell = activeCell || previousCell || lastDirect || (solved ? m.cells[m.order[TOTAL - 1]] : null);
+        var laneCell = activeCell || previousCell || lastDirect || (solved ? m.cells[ORDER[TOTAL - 1]] : null);
         view.lane = laneCell ? laneCell.lane : null;
       } else {
         var f = divFocusOf(m, focusCell);
@@ -805,7 +823,7 @@
       var board = kind === "mul" ? renderMulBoard(m, view) : renderDivBoard(m, view);
 
       var h = '<div class="vert-widget vert-' + kind + (quiz ? " quiz-vert-widget" : "") + '">';
-      if (!quiz) {
+      if (!quiz && !hideModes) {
         h += '<div class="chip-row vmodes" role="group" aria-label="풀이 방법">' +
           '<button type="button" class="pil' + (st.mode === "direct" ? " active" : "") + '" data-act="vmode" data-mode="direct" aria-pressed="' + (st.mode === "direct" ? "true" : "false") + '">✍️ 직접 채우기</button>' +
           '<button type="button" class="pil' + (st.mode === "steps" ? " active" : "") + '" data-act="vmode" data-mode="steps" aria-pressed="' + (st.mode === "steps" ? "true" : "false") + '">👀 단계별 보기</button>' +
@@ -815,7 +833,7 @@
       var curCycIdx = 0;
       var rhythmActive = 0, noLast = false, helperWork = null;
       if (kind === "div") {
-        var refCell = activeCell || info.previousCell || (solved ? m.cells[m.order[TOTAL - 1]] : null);
+        var refCell = activeCell || info.previousCell || (solved && TOTAL ? m.cells[ORDER[TOTAL - 1]] : null);
         if (refCell) {
           curCycIdx = refCell.cyc; rhythmActive = refCell.rhythm;
           noLast = !!(m.cycles[refCell.cyc] && m.cycles[refCell.cyc].isLast);
@@ -834,16 +852,15 @@
         (kind === "div" && !quiz ? helperHTML(curCycIdx, helperWork) : "") +
         "</div>";
 
-      if (!quiz) h += toolsHTML(solved);
-      if (st.mode === "direct" && !solved && !quiz) h += keypadHTML();
-      if (quiz && !solved) h += keypadHTML();
+      if (!quiz && !hideTools) h += toolsHTML(solved);
+      if (!solved && (quiz || st.mode === "direct")) h += keypadHTML();
 
       return h + "</div>";
     }
 
     return {
       html: html, act: act, isSolved: isSolved, model: m,
-      state: function () { return { mode: st.mode, step: st.step, solved: isSolved(), activeKey: activeKey() }; }
+      state: function () { return { mode: st.mode, step: st.step, solved: isSolved(), activeKey: activeKey(), clean: st.clean, order: ORDER.slice(), total: TOTAL }; }
     };
   };
 
@@ -922,10 +939,23 @@
         else if (s.type === "2x2") { s.a = V.clamp(s.a, 11, 99); s.b = V.clamp(s.b, 11, 99); }
         else { s.a = V.clamp(s.a, 11, 99); s.b = V.clamp(s.b, 2, 9); }
       }
-      var eng = null;
+      var eng = null, clean = true, counted = false;
       function rebuild() {
         norm();
-        eng = VRT.engine({ kind: "mul", a: s.a, b: s.b, pop: opts.pop || null, chime: opts.chime || null });
+        clean = true; counted = false;
+        eng = VRT.engine({
+          kind: "mul", a: s.a, b: s.b, pop: opts.pop || null, chime: null,
+          onWrong: function () {
+            if (!clean) return;
+            clean = false;
+            if (opts.onWrong) opts.onWrong({ kind: "mul", a: s.a, b: s.b }, false);
+          },
+          onSolved: function () {
+            if (counted) return;
+            counted = true;
+            if (opts.onSolved) opts.onSolved({ kind: "mul", a: s.a, b: s.b }, clean);
+          }
+        });
       }
       rebuild();
 
@@ -1038,10 +1068,23 @@
         s.n = V.clamp(s.n, 10, 999);
         if (s.n % s.d === 0 && s.type === "rem") { /* 남겨 두어도 계산은 그대로 */ }
       }
-      var eng = null;
+      var eng = null, clean = true, counted = false;
       function rebuild() {
         norm();
-        eng = VRT.engine({ kind: "div", n: s.n, d: s.d, pop: opts.pop || null, chime: opts.chime || null });
+        clean = true; counted = false;
+        eng = VRT.engine({
+          kind: "div", n: s.n, d: s.d, pop: opts.pop || null, chime: null,
+          onWrong: function () {
+            if (!clean) return;
+            clean = false;
+            if (opts.onWrong) opts.onWrong({ kind: "div", n: s.n, d: s.d }, false);
+          },
+          onSolved: function () {
+            if (counted) return;
+            counted = true;
+            if (opts.onSolved) opts.onSolved({ kind: "div", n: s.n, d: s.d }, clean);
+          }
+        });
       }
       rebuild();
 
@@ -1134,6 +1177,87 @@
 
       return { html: html, onClick: onClick };
     }
+  };
+
+  /* ───────────────────────── 세로셈 문제 무작위 생성 (연속 도전·빈칸·탐정 공용) ───────────────────────── */
+  function hasZeroDigit(x) { return String(x).indexOf("0") >= 0; }
+  function randomVertProblem(diff, kindPref) {
+    var fixed = (kindPref === "mul" || kindPref === "div") ? kindPref : null;
+    var kind = fixed || (Math.random() < 0.5 ? "mul" : "div");
+    var a, b, n, d, guard = 0;
+    if (diff === "easy") {
+      if (kind === "mul") {
+        a = randInt(12, 49); b = randInt(2, 5);
+        while (a % 10 === 0) a = randInt(12, 49);
+      } else {
+        do {
+          d = randInt(2, 5);
+          var q0 = randInt(Math.ceil(10 / d), 9);
+          n = d * q0; guard++;
+        } while ((n < 10 || n > 45 || hasZeroDigit(n)) && guard < 60);
+      }
+    } else if (diff === "normal") {
+      var r = Math.random();
+      if (kind === "mul") {
+        if (r < 0.62) {
+          a = randInt(21, 89); b = randInt(3, 9);
+          while (a % 10 === 0) a = randInt(21, 89);
+        } else {
+          a = randInt(112, 489); b = randInt(2, 5);
+          while (a % 10 === 0) a = randInt(112, 489);
+        }
+      } else if (r < 0.65) {
+        do {
+          d = randInt(3, 7);
+          var q1 = randInt(11, Math.floor(98 / d));
+          n = d * q1 + randInt(1, d - 1); guard++;
+        } while ((n > 99 || n % d === 0 || hasZeroDigit(Math.floor(n / d))) && guard < 60);
+      } else {
+        do {
+          d = randInt(3, 5);
+          var q2 = randInt(21, Math.floor(999 / d));
+          n = d * q2; guard++;
+        } while ((n > 999 || n < 100 || hasZeroDigit(Math.floor(n / d))) && guard < 60);
+      }
+    } else {
+      var r2 = Math.random();
+      if (kind === "mul") {
+        if (r2 < 0.62) {
+          a = randInt(13, 49); b = randInt(12, 39);
+          while (b % 10 === 0) b = randInt(12, 39);
+        } else {
+          a = randInt(123, 789); b = randInt(4, 9);
+          while (a % 10 === 0) a = randInt(123, 789);
+        }
+      } else if (r2 < 0.62) {
+        do {
+          d = randInt(3, 8);
+          var q3 = randInt(21, Math.floor(999 / d));
+          n = d * q3 + randInt(0, d - 1); guard++;
+        } while ((n > 999 || n < 120 || hasZeroDigit(Math.floor(n / d))) && guard < 60);
+      } else {
+        do {
+          d = randInt(3, 8);
+          var kk = randInt(1, Math.floor(9 / d));
+          if (kk < 1) kk = 1;
+          var hh = d * kk;
+          var tt = randInt(1, d - 1);
+          var oo = randInt(0, 9);
+          n = 100 * hh + 10 * tt + oo; guard++;
+          var qq = Math.floor(n / d);
+        } while (!(qq >= 100 && qq <= 999 && String(qq).charAt(1) === "0" && String(qq).charAt(2) !== "0") && guard < 80);
+      }
+    }
+    return kind === "mul" ? { kind: "mul", a: a, b: b } : { kind: "div", n: n, d: d };
+  }
+  VRT.randomProblem = randomVertProblem;
+
+  /* 판 그리기·모델 만들기 노출 (탐정 모드·빈칸 세로셈에서 그대로 씀) */
+  VRT.renderBoard = function (kind, model, view) {
+    return kind === "mul" ? renderMulBoard(model, view) : renderDivBoard(model, view);
+  };
+  VRT.modelFor = function (p) {
+    return p.kind === "mul" ? buildMul(p.a, p.b) : buildDiv(p.n, p.d);
   };
 
   /* 검증용 순수 함수 노출 */

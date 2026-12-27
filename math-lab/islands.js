@@ -1,5 +1,5 @@
 /* ===== 그림 수학 실험실 · 블록 섬 컬렉션 (인라인 SVG · 이미지 생성 크레딧 0) =====
- * 마인크래프트 풍 아이소메트릭 블록 섬 5종 × 6구역.
+ * 마인크래프트 풍 아이소메트릭 블록 섬 10종 × 6구역 = 60구역.
  * 구역(zone) 이 열릴 때마다 회색 블록에 색이 차고, 6/6 이 되면 다음 섬이 열린다.
  * 모든 그림은 문자열 SVG 로 즉석에서 그린다.
  */
@@ -356,6 +356,247 @@
       '</g>';
   }
 
+  /* ───────────────────────── 새 섬 5곳 전용 소품 (우주 · 사탕 · 산호 · 공룡 · 하늘) ───────────────────────── */
+  function starCrystal(ctx, gx, gy, zone, col) {
+    var c = col || ["#8FF2FF", "#5ED3E8", "#3FB5CE"];
+    ctx.add(gx, gy, 1.02, zone, c, { w: 0.22, h: 0.62, sw: 0.8 });
+    ctx.add(gx + 0.24, gy + 0.06, 1.02, zone, ["#FFE38A", "#F5C84F", "#DCAA36"], { w: 0.16, h: 0.38, sw: 0.8, depth: gx + gy + 0.3, keyX: gx + 0.24 });
+  }
+
+  function rocket(ctx, gx, gy, zone) {
+    var body = ["#FFFFFF", "#DCE7F5", "#B9CBE3"];
+    var red = ["#FF6B6B", "#E04B4B", "#C23A3A"];
+    ctx.add(gx, gy, 1.02, zone, ["#7A86A8", "#5D6889", "#4A5473"], { w: 0.7, h: 0.32, depth: gx + gy });
+    ctx.add(gx, gy, 1.34, zone, red, { w: 0.46, h: 0.42, depth: gx + gy });
+    ctx.add(gx, gy, 1.76, zone, body, { w: 0.36, h: 0.85, depth: gx + gy });
+    ctx.add(gx, gy, 2.61, zone, body, { w: 0.36, h: 0.85, depth: gx + gy });
+    ctx.add(gx, gy, 3.46, zone, body, {
+      w: 0.36, h: 0.6, depth: gx + gy,
+      after: function (px, py, w, h) {
+        return '<circle cx="' + f1(px) + '" cy="' + f1(py + h * 0.45) + '" r="3.4" fill="#7FD9FF" stroke="#2F86B8" stroke-width="0.9"/>';
+      }
+    });
+    ctx.add(gx, gy, 4.06, zone, red, { w: 0.3, h: 0.48, depth: gx + gy });
+    ctx.add(gx, gy, 4.54, zone, red, { w: 0.14, h: 0.36, depth: gx + gy });
+  }
+
+  function craterHill(ctx, zone) {
+    var rock = ["#B9A7E8", "#9A86CF", "#8270B8"];
+    ctx.add(3.0, 0.35, 1, zone, rock, { w: 1.25, h: 0.8, depth: 3.5, keyX: 3 });
+    ctx.add(3.0, 0.35, 1.8, zone, ["#CDBEFA", rock[1], rock[2]], { w: 0.98, h: 0.8, depth: 3.5, keyX: 3 });
+    ctx.add(2.86, 0.22, 2.6, zone, rock, { w: 0.34, h: 0.5, depth: 3.45, keyX: 2.86 });
+    ctx.add(3.26, 0.22, 2.6, zone, rock, { w: 0.34, h: 0.5, depth: 3.62, keyX: 3.26 });
+    ctx.add(2.86, 0.62, 2.6, zone, rock, { w: 0.34, h: 0.5, depth: 3.62, keyX: 2.86 });
+    ctx.add(3.26, 0.62, 2.6, zone, rock, { w: 0.34, h: 0.5, depth: 3.78, keyX: 3.26 });
+    var p = ctx.pos(3.06, 0.42, 3.05);
+    ctx.addRaw(3.7, 3.0, 3.06, zone, '<ellipse cx="' + f1(p[0]) + '" cy="' + f1(p[1]) + '" rx="9" ry="5" fill="#8FF2FF" opacity="0.85" stroke="#3FB5CE" stroke-width="1"/>');
+  }
+
+  function ufo(ctx, gx, gy, zone) {
+    var p = ctx.pos(gx, gy, 2.2);
+    var x = p[0], y = p[1] - 24;
+    var svg = '<ellipse cx="' + f1(x) + '" cy="' + f1(y + 20) + '" rx="10" ry="14" fill="#B8FFD9" opacity="0.28"/>' +
+      '<polygon points="' + f1(x) + ',' + f1(y + 16) + ' ' + f1(x - 7) + ',' + f1(y + 6) + ' ' + f1(x + 7) + ',' + f1(y + 6) + '" fill="#B8FFD9" opacity="0.35"/>' +
+      '<ellipse cx="' + f1(x) + '" cy="' + f1(y + 5) + '" rx="17" ry="6.5" fill="#9AA6D8" stroke="#4F5A96" stroke-width="1.1"/>' +
+      '<ellipse cx="' + f1(x) + '" cy="' + f1(y + 2.4) + '" rx="10" ry="6.2" fill="#9FF0FF" stroke="#2F86B8" stroke-width="1"/>' +
+      '<circle cx="' + f1(x) + '" cy="' + f1(y) + '" r="2.6" fill="#3BD6C0"/>' +
+      '<circle cx="' + f1(x - 9) + '" cy="' + f1(y + 5.5) + '" r="1.4" fill="#FFE066"/>' +
+      '<circle cx="' + f1(x + 9) + '" cy="' + f1(y + 5.5) + '" r="1.4" fill="#FF8FD9"/>';
+    ctx.addRaw(gx + gy, 2.2, gx, zone, svg, 1);
+  }
+
+  function lollipop(ctx, gx, gy, zone, col) {
+    var c = col || ["#FF8FC7", "#F26CAE", "#D94E93"];
+    var stick = ["#FFFFFF", "#EFE8DC", "#DDD4C5"];
+    ctx.add(gx, gy, 1.02, zone, stick, { w: 0.14, h: 1.2, sw: 0.8 });
+    var p = ctx.pos(gx, gy, 2.35);
+    ctx.addRaw(gx + gy, 2.35, gx, zone,
+      '<circle cx="' + f1(p[0]) + '" cy="' + f1(p[1] - 3) + '" r="8.5" fill="' + c[0] + '" stroke="' + c[2] + '" stroke-width="1.1"/>' +
+      '<path d="M ' + f1(p[0]) + ' ' + f1(p[1] - 3) + ' m -4 0 a 4 4 0 1 1 8 0 a 2.6 2.6 0 1 1 -5.2 0" fill="none" stroke="#FFFFFF" stroke-width="1.6" stroke-linecap="round"/>');
+  }
+
+  function gumdrop(ctx, gx, gy, zone, col) {
+    var c = col || ["#FFE066", "#F7C531", "#E0A91B"];
+    ctx.add(gx, gy, 1.02, zone, c, { w: 0.3, h: 0.42, sw: 0.8 });
+  }
+
+  function chocoFall(ctx, zone, W) {
+    var rock = ["#C58A5A", "#A66C42", "#8A5632"];
+    ctx.add(3.0, 0.35, 1, zone, rock);
+    ctx.add(3.0, 0.35, 2, zone, ["#F3C9E4", rock[1], rock[2]], { w: 0.95, h: 0.75, depth: 4.02, keyX: 3 });
+    ctx.add(3.0, 0.35, 2.75, zone, ["#FFF4FB", rock[1], rock[2]], { w: 0.62, h: 0.5, depth: 4.02, keyX: 3 });
+    ctx.add(3.52, 0.86, 1, zone, [W.fallTop, W.fallL, W.fallR]);
+    ctx.add(3.36, 0.98, 2.05, zone, ["#B57A50", "#93603A", "#7A4C2C"], { w: 0.6, h: 1.15 });
+    var p = ctx.pos(3.4, 1.0, 1.0);
+    ctx.addRaw(4.6, 1.0, 3.4, zone, '<ellipse cx="' + f1(p[0]) + '" cy="' + f1(p[1] + 8) + '" rx="13" ry="6" fill="#B57A50" stroke="#7A4C2C" stroke-width="1"/>');
+  }
+
+  function gummyBear(ctx, gx, gy, zone) {
+    var p = ctx.pos(gx, gy, 2.05);
+    var x = p[0], y = p[1];
+    var c1 = "#FF8A5C", c2 = "#E2663C", c3 = "#C64F2A";
+    var svg = isoCube(x, y, 8.4, 6.6, c1, c2, c3, "#8A3A1E", 0.9) +
+      isoCube(x, y - 6.4, 6.4, 5.6, c1, c2, c3, "#8A3A1E", 0.9) +
+      '<circle cx="' + f1(x - 4.4) + '" cy="' + f1(y - 11.2) + '" r="2.2" fill="' + c1 + '" stroke="#8A3A1E" stroke-width="0.9"/>' +
+      '<circle cx="' + f1(x + 4.4) + '" cy="' + f1(y - 11.2) + '" r="2.2" fill="' + c1 + '" stroke="#8A3A1E" stroke-width="0.9"/>' +
+      '<circle cx="' + f1(x - 1.8) + '" cy="' + f1(y - 7.4) + '" r="0.95" fill="#3C2318"/>' +
+      '<circle cx="' + f1(x + 2.2) + '" cy="' + f1(y - 7.4) + '" r="0.95" fill="#3C2318"/>' +
+      '<circle cx="' + f1(x + 0.2) + '" cy="' + f1(y - 4.6) + '" r="1.7" fill="#FFE0B8" stroke="#C64F2A" stroke-width="0.7"/>' +
+      '<circle cx="' + f1(x - 3.2) + '" cy="' + f1(y + 2.4) + '" r="2.1" fill="#FFFFFF" opacity="0.35"/>';
+    ctx.addRaw(gx + gy, 2.05, gx, zone, svg);
+  }
+
+  function shellPalace(ctx, zone) {
+    house(ctx, 4, {
+      depth: 4.05,
+      wall: ["#FFE1EE", "#F5BFD6", "#E5A2C0"],
+      trim: ["#FFD0E3", "#EFAFCA", "#DC93B3"],
+      roof: ["#FF9FB8", "#EC7896", "#D65E7E"],
+      roofW: 1.25, roofH: 0.82,
+      door: { s1: 0.26, s2: 0.7, v1: 0.36, v2: 1.0, fill: "#8C4E7A", stroke: "#5D3050", knobCol: "#FFF2A8" },
+      window: { s1: 0.22, s2: 0.74, v1: 0.24, v2: 0.6, fill: "#9FF3FF", glow: "#8FF2FF", stroke: "#3E8FA6" },
+      top: ["#FFFFFF", "#FFE9F2", "#F3C6DA"],
+      topAfter: function (px, py) {
+        return '<circle cx="' + f1(px) + '" cy="' + f1(py - 4) + '" r="5.2" fill="#FFFDF4" stroke="#C9A9B8" stroke-width="1"/>' +
+          '<circle cx="' + f1(px - 1.6) + '" cy="' + f1(py - 5.6) + '" r="1.5" fill="#FFFFFF"/>';
+      }
+    });
+  }
+
+  function reefArch(ctx, zone) {
+    var rock = ["#5C7FC9", "#43629F", "#344E82"];
+    var top = ["#8FE0D6", "#5DBFB4", "#469F94"];
+    ctx.add(2.7, 0.3, 1, zone, rock, { w: 0.6, h: 0.95, depth: 3.3, keyX: 2.7 });
+    ctx.add(3.45, 0.3, 1, zone, rock, { w: 0.6, h: 0.95, depth: 3.8, keyX: 3.45 });
+    ctx.add(3.05, 0.3, 1.95, zone, top, { w: 0.95, h: 0.5, depth: 3.55, keyX: 3.05 });
+    ctx.add(2.75, 0.3, 2.45, zone, rock, { w: 0.3, h: 0.42, depth: 3.3, keyX: 2.75 });
+    ctx.add(3.38, 0.3, 2.45, zone, rock, { w: 0.3, h: 0.42, depth: 3.75, keyX: 3.38 });
+    var p = ctx.pos(3.05, 0.5, 2.7);
+    ctx.addRaw(3.62, 2.7, 3.05, zone,
+      '<circle cx="' + f1(p[0]) + '" cy="' + f1(p[1] - 4) + '" r="4.4" fill="#FFFDF4" stroke="#B8A9D6" stroke-width="1"/>' +
+      '<circle cx="' + f1(p[0] - 1.4) + '" cy="' + f1(p[1] - 5.4) + '" r="1.3" fill="#FFFFFF"/>');
+  }
+
+  function octopus(ctx, gx, gy, zone) {
+    var p = ctx.pos(gx, gy, 2.05);
+    var x = p[0], y = p[1];
+    var c1 = "#FF9AD5", c2 = "#E878B8", c3 = "#CC5D9B";
+    var svg = '<ellipse cx="' + f1(x) + '" cy="' + f1(y - 10) + '" rx="11" ry="9.5" fill="' + c1 + '" stroke="#9A3E7A" stroke-width="1.1"/>' +
+      '<ellipse cx="' + f1(x) + '" cy="' + f1(y + 1) + '" rx="12.5" ry="6" fill="' + c2 + '" stroke="#9A3E7A" stroke-width="1.1"/>' +
+      '<circle cx="' + f1(x - 4) + '" cy="' + f1(y - 10.5) + '" r="2.2" fill="#FFFFFF"/><circle cx="' + f1(x - 3.4) + '" cy="' + f1(y - 10) + '" r="1.2" fill="#2E1B2A"/>' +
+      '<circle cx="' + f1(x + 4) + '" cy="' + f1(y - 10.5) + '" r="2.2" fill="#FFFFFF"/><circle cx="' + f1(x + 4.6) + '" cy="' + f1(y - 10) + '" r="1.2" fill="#2E1B2A"/>' +
+      '<path d="M ' + f1(x - 10) + ' ' + f1(y + 3) + ' q -4 7 -1 12 M ' + f1(x - 5) + ' ' + f1(y + 5) + ' q -2 7 1 11 M ' + f1(x) + ' ' + f1(y + 6) + ' v 10 M ' + f1(x + 5) + ' ' + f1(y + 5) + ' q 2 7 -1 11 M ' + f1(x + 10) + ' ' + f1(y + 3) + ' q 4 7 1 12" fill="none" stroke="' + c3 + '" stroke-width="2.6" stroke-linecap="round"/>' +
+      '<circle cx="' + f1(x - 6) + '" cy="' + f1(y - 14) + '" r="1.6" fill="#FFFFFF" opacity="0.5"/>';
+    ctx.addRaw(gx + gy, 2.05, gx, zone, svg);
+  }
+
+  function nestRock(ctx, zone) {
+    var rock = ["#9AA3A8", "#7C868C", "#646E74"];
+    ctx.add(2.0, 2.05, 2, zone, rock, { w: 0.95, h: 1.15, depth: 4.05, keyX: 2 });
+    ctx.add(2.0, 2.05, 3.15, zone, ["#B7C0C4", rock[1], rock[2]], { w: 0.72, h: 0.7, depth: 4.05, keyX: 2 });
+    ctx.add(1.5, 2.82, 1.02, zone, ["#C9A25E", "#A98343", "#8C6A33"], {
+      w: 0.72, h: 0.44, depth: 4.35, keyX: 1.5,
+      after: function (px, py) {
+        var eggs = "";
+        [[-5, 1], [0, -2], [5, 1]].forEach(function (o) {
+          eggs += '<ellipse cx="' + f1(px + o[0]) + '" cy="' + f1(py - 5 + o[1]) + '" rx="3.6" ry="4.6" fill="#FFF7E8" stroke="#B98E5E" stroke-width="0.9"/>' +
+            '<circle cx="' + f1(px + o[0] - 1.2) + '" cy="' + f1(py - 5.5 + o[1]) + '" r="0.8" fill="#8FD0C0"/>' +
+            '<circle cx="' + f1(px + o[0] + 1.3) + '" cy="' + f1(py - 3.6 + o[1]) + '" r="0.7" fill="#F2B84B"/>';
+        });
+        return eggs;
+      }
+    });
+  }
+
+  function volcano(ctx, zone, W) {
+    var rock = ["#8A6A55", "#6C5142", "#564034"];
+    ctx.add(3.0, 0.35, 1, zone, rock, { w: 1.35, h: 0.95, depth: 3.5, keyX: 3 });
+    ctx.add(3.0, 0.35, 1.95, zone, ["#9C7860", rock[1], rock[2]], { w: 1.0, h: 0.85, depth: 3.5, keyX: 3 });
+    ctx.add(3.0, 0.35, 2.8, zone, ["#B08A70", rock[1], rock[2]], { w: 0.68, h: 0.7, depth: 3.5, keyX: 3 });
+    ctx.add(3.0, 0.35, 3.5, zone, ["#FF8A3D", "#E8641F", "#C84C12"], { w: 0.44, h: 0.4, depth: 3.5, keyX: 3 });
+    ctx.add(3.55, 0.95, 1, zone, [W.fallTop, W.fallL, W.fallR]);
+    ctx.add(3.4, 1.08, 2.05, zone, ["#FFB24A", "#FF7A2F", "#E85B18"], { w: 0.55, h: 1.05 });
+    ctx.add(3.24, 1.12, 1.6, zone, ["#FFD36B", "#FF9A3D", "#EA6A20"], { w: 0.3, h: 0.85, depth: 4.5 });
+    var p = ctx.pos(3.0, 0.35, 4.1);
+    ctx.addRaw(3.6, 4.2, 3.0, zone,
+      '<circle cx="' + f1(p[0] - 4) + '" cy="' + f1(p[1] - 6) + '" r="5.5" fill="#FFFFFF" opacity="0.75"/>' +
+      '<circle cx="' + f1(p[0] + 5) + '" cy="' + f1(p[1] - 13) + '" r="6.5" fill="#FFFFFF" opacity="0.65"/>' +
+      '<circle cx="' + f1(p[0] - 2) + '" cy="' + f1(p[1] - 22) + '" r="7.5" fill="#FFFFFF" opacity="0.55"/>');
+  }
+
+  function dino(ctx, gx, gy, zone) {
+    var p = ctx.pos(gx, gy, 2.05);
+    var x = p[0], y = p[1];
+    var g1 = "#7ED96B", g2 = "#5CBF4E", g3 = "#46A23C";
+    var svg = isoCube(x, y, 9, 6.4, g1, g2, g3, "#2F6E2A", 0.9) +
+      isoCube(x - 1, y - 6, 3.2, 3.8, g1, g2, g3, "#2F6E2A", 0.85) +
+      isoCube(x - 1.6, y - 10, 3, 3.2, g1, g2, g3, "#2F6E2A", 0.85) +
+      isoCube(x + 2.6, y - 12.4, 5.6, 5.2, g1, g2, g3, "#2F6E2A", 0.9) +
+      '<polygon points="' + f1(x + 8) + ',' + f1(y + 2) + ' ' + f1(x + 15) + ',' + f1(y + 6) + ' ' + f1(x + 8) + ',' + f1(y + 7) + '" fill="' + g2 + '" stroke="#2F6E2A" stroke-width="0.9"/>' +
+      '<polygon points="' + f1(x - 2) + ',' + f1(y - 2.5) + ' ' + f1(x + 0.5) + ',' + f1(y - 7) + ' ' + f1(x + 3) + ',' + f1(y - 2.5) + '" fill="#FFE066" stroke="#D4A61C" stroke-width="0.7"/>' +
+      '<polygon points="' + f1(x + 2) + ',' + f1(y - 3.4) + ' ' + f1(x + 4.5) + ',' + f1(y - 8) + ' ' + f1(x + 7) + ',' + f1(y - 3.4) + '" fill="#FFE066" stroke="#D4A61C" stroke-width="0.7"/>' +
+      '<circle cx="' + f1(x + 5.4) + '" cy="' + f1(y - 11.2) + '" r="1.15" fill="#22331F"/>' +
+      '<circle cx="' + f1(x + 5.8) + '" cy="' + f1(y - 11.5) + '" r="0.4" fill="#FFFFFF"/>' +
+      '<path d="M ' + f1(x + 7.6) + ' ' + f1(y - 8.6) + ' q 1.5 0.8 0.2 1.8" fill="none" stroke="#2F6E2A" stroke-width="0.8" stroke-linecap="round"/>';
+    ctx.addRaw(gx + gy, 2.05, gx, zone, svg);
+  }
+
+  function castle(ctx, zone) {
+    var wall = ["#FFFFFF", "#E3EEFA", "#C8DCF2"];
+    var roof = ["#FF8FA8", "#E96A88", "#D25174"];
+    var gold = ["#FFE082", "#F4C13C", "#D9A322"];
+    ctx.add(1.55, 2.2, 2, zone, wall, { w: 0.55, h: 1.5, depth: 3.6, keyX: 1.55 });
+    ctx.add(1.55, 2.2, 3.5, zone, roof, { w: 0.58, h: 0.55, depth: 3.6, keyX: 1.55 });
+    ctx.add(2.45, 2.2, 2, zone, wall, { w: 0.55, h: 1.5, depth: 4.4, keyX: 2.45 });
+    ctx.add(2.45, 2.2, 3.5, zone, roof, { w: 0.58, h: 0.55, depth: 4.4, keyX: 2.45 });
+    house(ctx, 4, {
+      gx: 2.0, gy: 2.0, depth: 4.05,
+      wall: wall, trim: gold, roof: roof, roofW: 1.05, roofH: 0.95,
+      door: { s1: 0.32, s2: 0.68, v1: 0.42, v2: 1.0, fill: "#8C6FD6", stroke: "#5A43A0", knobCol: "#FFE066" },
+      window: { s1: 0.28, s2: 0.72, v1: 0.22, v2: 0.56, fill: "#FFE782", glow: "#FFD54A", stroke: "#8B6B2E" },
+      top: gold, topW: 0.3, topH: 0.55,
+      topAfter: function (px, py) {
+        return '<line x1="' + f1(px) + '" y1="' + f1(py - 8) + '" x2="' + f1(px) + '" y2="' + f1(py - 2) + '" stroke="#8B6B2E" stroke-width="1.4"/>' +
+          '<polygon points="' + f1(px) + ',' + f1(py - 14) + ' ' + f1(px + 7) + ',' + f1(py - 11) + ' ' + f1(px) + ',' + f1(py - 8) + '" fill="#FF6B8A"/>';
+      }
+    });
+  }
+
+  function rainbowTower(ctx, zone) {
+    var cols = [
+      ["#FF8A8A", "#E85C5C", "#CC4444"],
+      ["#FFE66B", "#E8C63A", "#CEA922"],
+      ["#7FD0FF", "#4FAEE6", "#3B95CB"],
+      ["#C3A6FF", "#9E7CE8", "#8763CE"]
+    ];
+    [[2.45, 0.5], [2.95, 0.38], [3.45, 0.5]].forEach(function (pt, ci) {
+      var hgt = ci + 1;
+      for (var k = 0; k < hgt; k++) {
+        var c = cols[(k + ci) % cols.length];
+        ctx.add(pt[0], pt[1], 1.02 + k * 0.62, zone, c, { w: 0.62, h: 0.55, depth: 3.3 + ci * 0.25, keyX: pt[0] });
+      }
+    });
+    var p = ctx.pos(2.95, 0.38, 5.1);
+    ctx.addRaw(3.6, 5.0, 2.95, zone, '<circle cx="' + f1(p[0]) + '" cy="' + f1(p[1]) + '" r="6.5" fill="#FFE066" stroke="#E0A800" stroke-width="1.1"/>');
+  }
+
+  function cloudUnicorn(ctx, gx, gy, zone) {
+    var p = ctx.pos(gx, gy, 2.05);
+    var x = p[0], y = p[1];
+    var w1 = "#FFFFFF", w2 = "#D6E9FC", w3 = "#B4D1EF";
+    var svg = isoCube(x, y, 10, 7, w1, w2, w3, "#5F86B8", 1) +
+      isoCube(x + 3, y - 6.8, 6.2, 6, w1, w2, w3, "#5F86B8", 1) +
+      '<polygon points="' + f1(x + 5.6) + ',' + f1(y - 12.4) + ' ' + f1(x + 8.2) + ',' + f1(y - 20.6) + ' ' + f1(x + 3.2) + ',' + f1(y - 13.8) + '" fill="#FFD23F" stroke="#C98A12" stroke-width="0.9"/>' +
+      '<polygon points="' + f1(x + 1.4) + ',' + f1(y - 13) + ' ' + f1(x + 0.2) + ',' + f1(y - 18) + ' ' + f1(x + 3.8) + ',' + f1(y - 13.8) + '" fill="#FFC2DE" stroke="#E08AB4" stroke-width="0.8"/>' +
+      '<circle cx="' + f1(x + 4.8) + '" cy="' + f1(y - 8.6) + '" r="1.15" fill="#37455A"/>' +
+      '<circle cx="' + f1(x + 8.2) + '" cy="' + f1(y - 8.8) + '" r="1.15" fill="#37455A"/>' +
+      '<circle cx="' + f1(x + 5.6) + '" cy="' + f1(y - 6.2) + '" r="1.8" fill="#FFB7CF"/>' +
+      '<path d="M ' + f1(x + 1.2) + ' ' + f1(y - 13.8) + ' q -4.5 2 -5.5 6.5 M ' + f1(x + 0.4) + ' ' + f1(y - 12) + ' q -4.5 1 -6.5 4.5" fill="none" stroke="#9E7CE8" stroke-width="2.6" stroke-linecap="round"/>' +
+      '<circle cx="' + f1(x - 6.6) + '" cy="' + f1(y + 4.6) + '" r="3.6" fill="#FFFFFF" stroke="#7FA3CC" stroke-width="0.9"/>' +
+      '<circle cx="' + f1(x + 7) + '" cy="' + f1(y + 5.6) + '" r="3.2" fill="#FFFFFF" stroke="#7FA3CC" stroke-width="0.9"/>';
+    ctx.addRaw(gx + gy, 2.05, gx, zone, svg);
+  }
+
   /* ───────────────────────── 하늘 장식 ───────────────────────── */
   function star4(cx, cy, sz) {
     var s = sz || 6.5;
@@ -427,6 +668,34 @@
           '<rect x="246" y="22" width="30" height="11" rx="4" fill="#FFFFFF" stroke="#F3C7D6" stroke-width="1.5"/>' +
           '<g fill="#FFB7CF" stroke="#EE8FAF" stroke-width="0.8">' + petal(150, 44) + petal(186, 66) + petal(96, 84) + petal(270, 92) + petal(60, 108) + '</g>' +
           '<g fill="#FFD447">' + star4(210, 30) + '</g>';
+      case "space":
+        return '<g fill="#FFFFFF">' + star4(60, 44, 7) + star4(168, 34, 5) + star4(250, 60, 8) + star4(292, 110, 4.5) + star4(110, 92, 4) + '</g>' +
+          '<g fill="#FFFFFF" opacity="0.7"><circle cx="40" cy="96" r="1.8"/><circle cx="86" cy="58" r="1.5"/><circle cx="140" cy="70" r="1.6"/><circle cx="212" cy="40" r="1.6"/><circle cx="262" cy="102" r="1.6"/><circle cx="300" cy="44" r="1.5"/><circle cx="122" cy="112" r="1.4"/></g>' +
+          '<g transform="rotate(-18 248 58)"><ellipse cx="248" cy="58" rx="30" ry="8" fill="none" stroke="#FFB86B" stroke-width="4" opacity="0.9"/></g>' +
+          '<circle cx="248" cy="58" r="16" fill="#B7A6F7" stroke="#7E6BD6" stroke-width="2"/>' +
+          '<circle cx="242" cy="52" r="4" fill="#D9CFFB" opacity="0.85"/><circle cx="255" cy="63" r="2.6" fill="#D9CFFB" opacity="0.7"/>' +
+          '<circle cx="58" cy="52" r="12" fill="#FFE9A8" stroke="#E8C24F" stroke-width="2"/>' +
+          '<circle cx="53" cy="48" r="2.4" fill="#E8C24F" opacity="0.5"/><circle cx="63" cy="56" r="3" fill="#E8C24F" opacity="0.4"/>';
+      case "candy":
+        return '<circle cx="52" cy="48" r="15" fill="#FFD9EC" stroke="#F4A8D0" stroke-width="2"/>' +
+          '<g fill="#FFFFFF" stroke="#F2BBD9" stroke-width="1.5"><ellipse cx="262" cy="42" rx="26" ry="11"/><ellipse cx="246" cy="34" rx="15" ry="10"/><ellipse cx="278" cy="33" rx="16" ry="10"/></g>' +
+          '<circle cx="90" cy="86" r="4" fill="#FFE066"/><circle cx="128" cy="54" r="3.4" fill="#8EE6A8"/><circle cx="286" cy="92" r="4" fill="#7FD0FF"/><circle cx="206" cy="30" r="3.4" fill="#FF8FC7"/>' +
+          '<g fill="#FFD447">' + star4(168, 36) + star4(60, 104, 4.5) + '</g>';
+      case "coral":
+        return '<g fill="#B8F4FF" opacity="0.16"><polygon points="60,0 110,0 180,130 130,130"/><polygon points="170,0 200,0 260,130 230,130"/></g>' +
+          '<g fill="none" stroke="#8FF2FF" stroke-width="1.6" opacity="0.8"><circle cx="66" cy="72" r="5"/><circle cx="86" cy="46" r="3.4"/><circle cx="252" cy="60" r="6"/><circle cx="274" cy="84" r="3.6"/><circle cx="42" cy="104" r="3"/><circle cx="236" cy="34" r="2.6"/></g>' +
+          '<g fill="#FFE066" stroke="#E0A800" stroke-width="1"><polygon points="188,44 202,50 188,56"/><polygon points="150,96 162,101 150,106"/></g>' +
+          '<g fill="#FF9AD5"><polygon points="204,44 214,50 204,56"/><polygon points="164,96 172,101 164,106"/></g>';
+      case "dino":
+        return '<circle cx="54" cy="48" r="17" fill="#FFB86B" stroke="#E08A2E" stroke-width="2.5"/>' +
+          '<g fill="#FFFFFF" stroke="#E1B594" stroke-width="1.5"><ellipse cx="250" cy="40" rx="24" ry="10"/><ellipse cx="236" cy="33" rx="13" ry="9"/><ellipse cx="266" cy="32" rx="14" ry="9"/></g>' +
+          '<g fill="none" stroke="#7A5A48" stroke-width="2" stroke-linecap="round"><path d="M 150 46 q 6 -6 12 0 q 6 -6 12 0"/><path d="M 216 70 q 5 -5 10 0 q 5 -5 10 0"/></g>' +
+          '<g fill="#FFD447">' + star4(96, 86, 4.5) + '</g>';
+      case "sky":
+        return '<g fill="none" stroke-width="5" opacity="0.85"><path d="M 20 116 A 110 110 0 0 1 240 116" stroke="#FF8A8A"/><path d="M 34 116 A 96 96 0 0 1 226 116" stroke="#FFB86B"/><path d="M 48 116 A 82 82 0 0 1 212 116" stroke="#FFE66B"/><path d="M 62 116 A 68 68 0 0 1 198 116" stroke="#8EE6A8"/><path d="M 76 116 A 54 54 0 0 1 184 116" stroke="#7FD0FF"/></g>' +
+          '<g fill="#FFFFFF" stroke="#BFDCF5" stroke-width="1.5"><ellipse cx="262" cy="46" rx="24" ry="10"/><ellipse cx="248" cy="38" rx="14" ry="9"/><ellipse cx="278" cy="37" rx="15" ry="9"/></g>' +
+          '<g fill="#FFFFFF" stroke="#BFDCF5" stroke-width="1.3"><ellipse cx="70" cy="34" rx="16" ry="7"/><ellipse cx="82" cy="28" rx="10" ry="6"/></g>' +
+          '<g fill="#FFD447">' + star4(170, 34) + star4(286, 96, 4.5) + '</g>';
     }
     return "";
   }
@@ -618,10 +887,160 @@
         ctx.addRaw(7.36, 2.1, 4.18, 6,
           '<g fill="#FFB7CF" stroke="#E47AA0" stroke-width="1">' + diamond(sp[0], sp[1], 6.5) + '</g>');
       }
+    },
+    space: {
+      id: "space", name: "우주 행성 섬", emoji: "🪐",
+      tagline: "별이 쏟아지는 우주 바다 위, 로켓과 분화구 언덕, UFO가 반짝이는 섬!",
+      zones: ["별빛 바다·운석", "보랏빛 땅", "별 수정·우주 꽃", "로켓 발사대·우주 기지", "분화구 언덕", "UFO·외계인·별 보석"],
+      sky: "#141030", border: "#6C5CE7",
+      W: {
+        water: "#5B4BD6", waterL: "#3F33A8", waterR: "#32268A",
+        dirt: "#6F6AA8", dirtL: "#59548C", dirtR: "#484470",
+        top: "#9C8BE8", topL: "#7E6CC9", topR: "#6656AD",
+        sand: "#D9CFFA", sandL: "#B9ACEB", sandR: "#9C8ED6",
+        cliffTop: "#9C8BE8", fallTop: "#8FF2FF", fallL: "#5ED3E8", fallR: "#3FB5CE"
+      },
+      build: function (ctx, stage, W) {
+        starCrystal(ctx, 0.55, 1.65, 3, ["#8FF2FF", "#5ED3E8", "#3FB5CE"]);
+        starCrystal(ctx, 1.32, 3.2, 3, ["#FFE38A", "#F5C84F", "#DCAA36"]);
+        starCrystal(ctx, 1.86, 3.56, 3, ["#FF9AD5", "#EE6FB8", "#D4529E"]);
+        house(ctx, 4, {
+          depth: 4.05,
+          wall: ["#E8F1FF", "#C3D4EE", "#A5BADA"],
+          trim: ["#B7C8E6", "#98ACCF", "#8297BC"],
+          roof: ["#7FD9FF", "#4FAEE6", "#3B95CB"],
+          roofW: 1.22, roofH: 0.8,
+          door: { s1: 0.3, s2: 0.7, v1: 0.36, v2: 1.0, fill: "#4B3FA8", stroke: "#2B226E", knobCol: "#FFE066" },
+          window: { s1: 0.22, s2: 0.74, v1: 0.22, v2: 0.58, fill: "#8FF2FF", glow: "#8FF2FF", stroke: "#2F86B8" }
+        });
+        rocket(ctx, 1.05, 3.45, 4);
+        craterHill(ctx, 5);
+        ctx.add(4.02, 2.02, 1, 5, [W.water, W.waterL, W.waterR], { depth: 6.1, keyX: 4.02 });
+        ufo(ctx, 3.95, 3.15, 6);
+        var sp = ctx.pos(4.18, 3.18, 2.1);
+        ctx.addRaw(7.36, 2.1, 4.18, 6,
+          '<g fill="#FFE38A" stroke="#D9A322" stroke-width="1">' + diamond(sp[0], sp[1], 6.5) + '</g>');
+      }
+    },
+    candy: {
+      id: "candy", name: "달콤 사탕 섬", emoji: "🍭",
+      tagline: "딸기 소다 바다와 초콜릿 케이크 하우스, 곰돌이 젤리가 사는 섬!",
+      zones: ["딸기 소다 바다·설탕 모래", "젤리 언덕", "막대사탕·구미 숲", "초콜릿 케이크 하우스", "핫초코 폭포·사탕 바위", "곰돌이 젤리·별사탕"],
+      sky: "#FFE9F4", border: "#F4A8D0",
+      W: {
+        water: "#FF9ED2", waterL: "#E570B0", waterR: "#C95597",
+        dirt: "#B9794E", dirtL: "#9C623C", dirtR: "#82502F",
+        top: "#FFD3E6", topL: "#E8A8C4", topR: "#D48EAE",
+        sand: "#FFF4FB", sandL: "#F2DCEC", sandR: "#DEC3D8",
+        cliffTop: "#FFD3E6", fallTop: "#C08356", fallL: "#9C623C", fallR: "#82502F"
+      },
+      build: function (ctx, stage, W) {
+        lollipop(ctx, 0.55, 1.65, 3, ["#FF8FC7", "#F26CAE", "#D94E93"]);
+        gumdrop(ctx, 1.32, 3.2, 3, ["#FFE066", "#F7C531", "#E0A91B"]);
+        gumdrop(ctx, 1.86, 3.56, 3, ["#8EE6A8", "#5CC87A", "#46AE62"]);
+        house(ctx, 4, {
+          depth: 4.05,
+          wall: ["#A9764E", "#8A5A36", "#73472A"],
+          trim: ["#FFF1F8", "#F2D3E4", "#E0B8CE"],
+          roof: ["#FF9FB8", "#EC7896", "#D65E7E"],
+          roofW: 1.25, roofH: 0.86,
+          door: { s1: 0.26, s2: 0.7, v1: 0.38, v2: 1.0, fill: "#FF8FC7", stroke: "#B3457E", knobCol: "#FFF2A8" },
+          window: { s1: 0.22, s2: 0.74, v1: 0.24, v2: 0.6, fill: "#FFE782", glow: "#FFD54A", stroke: "#7A4A2A" },
+          top: ["#FF6B8A", "#E04B6A", "#C43A58"], topW: 0.34, topH: 0.34,
+          topAfter: function (px, py) {
+            return '<circle cx="' + f1(px) + '" cy="' + f1(py - 6) + '" r="4.2" fill="#FF4040" stroke="#B82E2E" stroke-width="0.9"/>' +
+              '<line x1="' + f1(px) + '" y1="' + f1(py - 10) + '" x2="' + f1(px + 2) + '" y2="' + f1(py - 14) + '" stroke="#4E8B3A" stroke-width="1.4" stroke-linecap="round"/>';
+          }
+        });
+        chocoFall(ctx, 5, W);
+        ctx.add(4.02, 2.02, 1, 5, [W.water, W.waterL, W.waterR], { depth: 6.1, keyX: 4.02 });
+        gummyBear(ctx, 3.78, 3.28, 6);
+        var sp = ctx.pos(4.18, 3.18, 2.1);
+        ctx.addRaw(7.36, 2.1, 4.18, 6,
+          '<g fill="#FFE066" stroke="#D9A322" stroke-width="1">' + diamond(sp[0], sp[1], 6.5) + '</g>');
+      }
+    },
+    coral: {
+      id: "coral", name: "산호 바닷속 섬", emoji: "🐠",
+      tagline: "깊은 바다 속 산호 정원과 진주 궁전, 문어 친구가 사는 섬!",
+      zones: ["깊은 바다·모래", "산호초 땅", "해초·산호 정원", "진주 조개 궁전", "산호 아치 동굴", "문어·진주 보석"],
+      sky: "#083E55", border: "#37B6D6",
+      W: {
+        water: "#1F8FB8", waterL: "#166F94", waterR: "#115A7A",
+        dirt: "#3F5F8C", dirtL: "#324C72", dirtR: "#283D5C",
+        top: "#4FD0B8", topL: "#3AA796", topR: "#2F887B",
+        sand: "#F4E9C8", sandL: "#D8CB9F", sandR: "#BEAF82",
+        cliffTop: "#4FD0B8", fallTop: "#9FF3FF", fallL: "#5ED3E8", fallR: "#3FB5CE"
+      },
+      build: function (ctx, stage, W) {
+        kelp(ctx, 0.55, 1.65, 3);
+        coral(ctx, 1.32, 3.2, 3, ["#FF8FB5", "#EE6F9B", "#D55684"]);
+        coral(ctx, 1.86, 3.56, 3, ["#FFC36B", "#EFA64C", "#D48C36"]);
+        shellPalace(ctx, 4);
+        reefArch(ctx, 5);
+        chest(ctx, 1.55, 3.45, 5);
+        octopus(ctx, 3.48, 3.48, 6);
+        var sp = ctx.pos(4.18, 3.18, 2.1);
+        ctx.addRaw(7.36, 2.1, 4.18, 6,
+          '<g fill="#FFFDF4" stroke="#B8A9D6" stroke-width="1">' + diamond(sp[0], sp[1], 6.5) + '</g>');
+      }
+    },
+    dino: {
+      id: "dino", name: "공룡 화산 섬", emoji: "🦕",
+      tagline: "정글 속 공룡 알 둥지와 쿵쿵 화산, 아기 공룡이 뛰노는 섬!",
+      zones: ["청록 바다·모래", "정글 땅", "야자나무·정글 꽃", "공룡 알 둥지·바위 굴", "불 뿜는 화산·용암 폭포", "아기 공룡·익룡·호박 보석"],
+      sky: "#FFEBD6", border: "#E8A178",
+      W: {
+        water: "#4FD0D0", waterL: "#2FB0B4", waterR: "#23989E",
+        dirt: "#8A6A4E", dirtL: "#6E533C", dirtR: "#5A432F",
+        top: "#79C96A", topL: "#5EA852", topR: "#4B8E43",
+        sand: "#F6E2AE", sandL: "#DFC482", sandR: "#C7AB68",
+        cliffTop: "#79C96A", fallTop: "#FFD36B", fallL: "#FF8A3D", fallR: "#E8641F"
+      },
+      build: function (ctx, stage, W) {
+        palm(ctx, 0.55, 1.65, 3);
+        flower(ctx, 1.32, 3.2, 3, "#FF9A5C", "#D9722F");
+        flower(ctx, 1.86, 3.56, 3, "#FFE066", "#D4A61C");
+        nestRock(ctx, 4);
+        volcano(ctx, 5, W);
+        dino(ctx, 3.48, 3.48, 6);
+        var sp = ctx.pos(4.18, 3.18, 2.1);
+        ctx.addRaw(7.36, 2.1, 4.18, 6,
+          '<g fill="#FFB020" stroke="#B56600" stroke-width="1">' + diamond(sp[0], sp[1], 6.5) + '</g>');
+      }
+    },
+    sky: {
+      id: "sky", name: "무지개 구름성", emoji: "☁️",
+      tagline: "구름 바다 위 하늘 성과 무지개 탑, 구름 유니콘이 사는 섬!",
+      zones: ["구름 바다·솜구름 모래", "구름 언덕", "무지개 나무·구름꽃", "하늘 성 (캐슬)", "무지개 탑", "구름 유니콘·무지개 보석"],
+      sky: "#DDF1FF", border: "#9CC4F5",
+      W: {
+        water: "#BFE3FF", waterL: "#9CCBF2", waterR: "#86B8E4",
+        dirt: "#C9D8F2", dirtL: "#AEC2E6", dirtR: "#99AFD8",
+        top: "#E4F1FF", topL: "#B7D2F0", topR: "#9DBDE4",
+        sand: "#FFF0F8", sandL: "#F2CBE4", sandR: "#DFAFD0",
+        cliffTop: "#E4F1FF", fallTop: "#E8FAFF", fallL: "#B4E2F7", fallR: "#93CBE8"
+      },
+      build: function (ctx, stage, W) {
+        oakTree(ctx, 0.55, 1.65, 3, {
+          t: ["#C9A6E8", "#AE88D4", "#9770BE"],
+          l1: ["#FFB7CF", "#F792B3", "#E47AA0"],
+          l2: ["#FFE066", "#FFC84A", "#E8AC2E"]
+        });
+        flower(ctx, 1.32, 3.2, 3, "#C3A6FF", "#8E6CE0");
+        flower(ctx, 1.86, 3.56, 3, "#7FD0FF", "#4FAEE6");
+        castle(ctx, 4);
+        rainbowTower(ctx, 5);
+        ctx.add(4.02, 2.02, 1, 5, [W.water, W.waterL, W.waterR], { depth: 6.1, keyX: 4.02 });
+        cloudUnicorn(ctx, 3.48, 3.48, 6);
+        var sp = ctx.pos(4.18, 3.18, 2.1);
+        ctx.addRaw(7.36, 2.1, 4.18, 6,
+          '<g fill="#C3A6FF" stroke="#7E5BD6" stroke-width="1">' + diamond(sp[0], sp[1], 6.5) + '</g>');
+      }
     }
   };
 
-  var LIST = ["forest", "snow", "desert", "ocean", "cherry"].map(function (id) {
+  var LIST = ["forest", "snow", "desert", "ocean", "cherry", "space", "candy", "coral", "dino", "sky"].map(function (id) {
     var d = DEFS[id];
     return { id: d.id, name: d.name, emoji: d.emoji, tagline: d.tagline, zones: d.zones };
   });
@@ -669,8 +1088,8 @@
     list: LIST,
     defs: DEFS,
     render: render,
-    TOTAL: 30,
+    TOTAL: LIST.length * 6,
     PER_ISLAND: 6,
-    COUNT: 5
+    COUNT: LIST.length
   };
 })();
