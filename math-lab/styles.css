@@ -802,6 +802,9 @@ button.tf-dot:hover { filter: brightness(1.06); }
 .islands-head h2 { font-size: 20px; font-weight: 900; letter-spacing: -.3px; }
 .islands-head p { margin-top: 4px; font-size: 13px; color: var(--muted); line-height: 1.5; }
 .islands-score { display: flex; align-items: baseline; gap: 4px; padding: 8px 14px; background: var(--accent-soft); border-radius: 16px; white-space: nowrap; }
+.islands-scores { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.islands-score-isl { background: #EAF6FF; }
+.islands-score-isl b, .islands-score-isl span { color: #2C5E86; }
 .islands-score b { font-size: 22px; font-weight: 900; color: var(--accent-ink); }
 .islands-score span { font-size: 12.5px; font-weight: 800; color: var(--accent-ink); opacity: .8; }
 

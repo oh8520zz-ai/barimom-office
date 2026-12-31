@@ -2065,12 +2065,16 @@
     }).join("");
 
     var trackLabel = track === "basic" ? "기초 (6~7세)" : "초3";
+    var doneIslands = p.list.filter(function (x) { return x.complete; }).length;
 
     view.innerHTML = '<div class="panel islands-panel">' +
       '<div class="islands-head">' +
         '<div class="islands-head-txt"><h2>🏝️ ' + trackLabel + " 블록 섬 컬렉션</h2>" +
           "<p>1~10번 섬은 30일 진도 1칸 · 퀴즈 정답 5개마다 1구역! 새 섬 11~20번은 10단계 미션을 골고루 풀며 한 칸씩 열려요.</p></div>" +
-        '<div class="islands-score"><b>' + p.steps + "</b><span>/ " + ISL.TOTAL + " 구역</span></div>" +
+        '<div class="islands-scores">' +
+          '<div class="islands-score"><b>' + p.steps + "</b><span>/ " + ISL.TOTAL + " 구역</span></div>" +
+          '<div class="islands-score islands-score-isl"><b>' + doneIslands + "</b><span>/ " + ISL.COUNT + " 섬 완성</span></div>" +
+        "</div>" +
       "</div>" +
       '<div class="island-hero">' +
         '<div class="island-hero-art">' + islandArtHTML(def.id, filled, { uid: "hero" + track + def.id, pop: fresh }) + "</div>" +
