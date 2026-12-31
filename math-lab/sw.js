@@ -4,7 +4,7 @@
  * 업데이트한 파일이 바로 반영되고, 오프라인일 때만 캐시를 씀.
  * Firebase 등 다른 출처 요청은 건드리지 않음.
  */
-var CACHE_NAME = "mathlab-v6";
+var CACHE_NAME = "mathlab-v7";
 var ASSETS = [
   "./",
   "./index.html",

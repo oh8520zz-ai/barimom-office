@@ -34,7 +34,9 @@
       myProblems: [],
       profile: { nick: "", pin: "" },
       sound: false,
-      islands: { sel: { basic: 0, g3: 0 } }
+      islands: { sel: { basic: 0, g3: 0 } },
+      missions: {},
+      mission: null
     };
   }
 
@@ -65,6 +67,8 @@
       }).slice(0, 12) : [];
       state.islands = Object.assign({ sel: { basic: 0, g3: 0 } }, parsed.islands || {});
       state.islands.sel = Object.assign({ basic: 0, g3: 0 }, state.islands.sel || {});
+      state.missions = (parsed.missions && typeof parsed.missions === "object") ? parsed.missions : {};
+      state.mission = (parsed.mission && typeof parsed.mission === "object" && parsed.mission.key) ? parsed.mission : null;
       state.sound = !!parsed.sound;
     } catch (e) { /* 손상된 저장 값은 무시 */ }
   }
@@ -228,6 +232,18 @@
   }
 
   /* ───────────────────────── 블록 섬 진행도 ───────────────────────── */
+  function missionList(track) {
+    var m = state.missions || {};
+    var out = {};
+    Object.keys(m).forEach(function (k) { if (m[k] && k.indexOf(track + ":") === 0) out[k] = m[k]; });
+    return out;
+  }
+  function islandStamps(track, islandId) {
+    var m = state.missions || {};
+    var n = 0;
+    for (var s = 1; s <= 10; s++) if (m[track + ":" + islandId + ":" + s]) n++;
+    return n;
+  }
   function trackSteps(track) {
     var dayCount = 0, correct = 0;
     Object.keys(state.checks).forEach(function (k) {
@@ -240,8 +256,11 @@
       if (track === "basic" ? k.indexOf("basic:") === 0 : k.indexOf("g3:") === 0) correct += (st.correct || 0);
     });
     var bonus = Math.floor(correct / 5);
-    /* 30일 체크 1칸 + 퀴즈 정답 5개 = 1구역, 최대 10섬×6 = 60구역 */
-    return { days: dayCount, correct: correct, bonus: bonus, steps: Math.min(ISL.TOTAL, dayCount + bonus) };
+    /* 1~10번 섬(60구역): 30일 체크 1칸 + 퀴즈 정답 5개 = 1구역 (기존 그대로, 60에서 천장)
+     * 11~20번 섬(100구역): 새 섬 10단계 미션을 하나 끝낼 때마다 1단계씩 열려요 */
+    var base = Math.min(ISL.OLD_TOTAL, dayCount + bonus);
+    var stamps = Object.keys(missionList(track)).length;
+    return { days: dayCount, correct: correct, bonus: bonus, base: base, stamps: stamps, steps: Math.min(ISL.TOTAL, base + stamps) };
   }
 
   /* ───────────────────────── 세로셈 기록 · 오답 노트 ───────────────────────── */
@@ -271,7 +290,12 @@
     }
     save();
     var unlocked = false;
-    if (info.clean) unlocked = celebrateIfUnlocked("g3", prevSteps);
+    if (info.clean) {
+      unlocked = celebrateIfUnlocked("g3", prevSteps);
+      var vmode = info.mode || "lab";
+      var vkind = (info.problem && info.problem.kind) ? ":" + info.problem.kind : "";
+      missionEvent("g3", ["vert:" + vmode + vkind, "vert:" + vmode]);
+    }
     return { unlocked: unlocked, steps: trackSteps("g3").steps };
   }
   function wrongAdd(p, diff, source) {
@@ -301,18 +325,28 @@
   function islandProgress(track) {
     var t = trackSteps(track);
     var steps = t.steps;
-    var cur = Math.min(ISL.COUNT - 1, Math.floor(steps / 6));
     var list = ISL.list.map(function (isl, idx) {
-      var start = idx * 6;
-      var filled = Math.max(0, Math.min(6, steps - start));
-      return {
-        idx: idx, def: isl, filled: filled,
-        unlocked: steps >= start,
-        complete: filled === 6,
-        current: idx === cur && steps < ISL.TOTAL
-      };
+      var cnt = isl.zones.length;
+      var start = ISL.startOf(idx);
+      var filled, unlocked, complete;
+      if (idx < ISL.OLD_COUNT) {
+        /* 기존 1~10번 섬: 30일 체크 + 퀴즈 보너스로 차는 60구역 (그대로) */
+        filled = Math.max(0, Math.min(cnt, t.base - start));
+        unlocked = t.base >= start;
+        complete = filled === cnt;
+      } else {
+        /* 새 11~20번 섬: 그 섬에서 완성한 미션(단계) 수 */
+        filled = islandStamps(track, isl.id);
+        unlocked = false;
+        complete = filled === cnt;
+      }
+      return { idx: idx, def: isl, start: start, count: cnt, filled: filled, unlocked: unlocked, complete: complete, current: false };
     });
-    return { steps: steps, days: t.days, bonus: t.bonus, correct: t.correct, cur: cur, list: list, completeAll: steps >= ISL.TOTAL, total: ISL.TOTAL };
+    for (var i = ISL.OLD_COUNT; i < list.length; i++) list[i].unlocked = list[i - 1].complete;
+    var cur = list.length - 1;
+    for (var j = 0; j < list.length; j++) { if (!list[j].complete) { cur = j; break; } }
+    list.forEach(function (it) { it.current = it.idx === cur && steps < ISL.TOTAL; });
+    return { steps: steps, base: t.base, stamps: t.stamps, days: t.days, bonus: t.bonus, correct: t.correct, cur: cur, list: list, completeAll: steps >= ISL.TOTAL, total: ISL.TOTAL };
   }
 
   function sparkleSpans() {
@@ -333,13 +367,13 @@
 
   var celebrateRuntime = null;
   var celebrateTimer = null;
-  function showCelebrate(msg, islandId, stage, big) {
+  function showCelebrate(msg, islandId, stage, big, kicker) {
     var el = $("celebrate");
     if (!el) return;
     celebrateRuntime = { islandId: islandId, stage: stage, at: Date.now() };
     el.innerHTML = '<div class="celebrate-inner">' +
       '<div class="celebrate-art">' + islandArtHTML(islandId, stage, { pop: true, uid: "cel" }) + "</div>" +
-      '<div class="celebrate-text"><div class="celebrate-kicker">' + (big ? "🎉 섬 완성!" : "✨ 새 구역 열림!") + "</div>" +
+      '<div class="celebrate-text"><div class="celebrate-kicker">' + (kicker || (big ? "🎉 섬 완성!" : "✨ 새 구역 열림!")) + "</div>" +
       '<div class="celebrate-msg">' + msg + "</div></div></div>";
     el.hidden = false;
     el.classList.remove("show");
@@ -356,25 +390,147 @@
   function celebrateIfUnlocked(track, prevSteps) {
     var now = trackSteps(track).steps;
     if (prevSteps != null && now > prevSteps) {
-      var stepNo = now;                                   // 1..60
-      var islandIdx = Math.min(ISL.COUNT - 1, Math.floor((stepNo - 1) / 6));
-      var zoneNum = ((stepNo - 1) % 6) + 1;
-      var isl = ISL.list[islandIdx];
-      var islandDone = zoneNum === 6;
+      var loc = ISL.locate(now);
+      var isl = ISL.list[loc.idx];
       var msg;
-      if (islandDone) {
-        msg = islandIdx < ISL.COUNT - 1
-          ? isl.name + " 완성! 다음 섬 " + ISL.list[islandIdx + 1].name + "이 열렸어요!"
+      if (loc.islandDone) {
+        msg = loc.idx < ISL.COUNT - 1
+          ? isl.name + " 완성! 다음 섬 " + ISL.list[loc.idx + 1].name + "이 열렸어요!"
           : isl.name + " 완성! 드디어 " + ISL.COUNT + "개 섬을 모두 채웠어요!";
       } else {
-        msg = isl.emoji + " " + isl.name + " " + zoneNum + "/6 · " + isl.zones[zoneNum - 1] + " 구역이 열렸어요!";
+        msg = isl.emoji + " " + isl.name + " " + loc.zoneNum + "/" + loc.count + " · " + isl.zones[loc.zoneNum - 1] + " 구역이 열렸어요!";
       }
-      if (state.islands && state.islands.sel) state.islands.sel[track] = islandIdx;
-      showCelebrate(msg, isl.id, zoneNum, islandDone);
+      if (state.islands && state.islands.sel) state.islands.sel[track] = loc.idx;
+      showCelebrate(msg, isl.id, loc.zoneNum, loc.islandDone);
       chimeUnlock();
       return true;
     }
     return false;
+  }
+
+  /* ───────────────────────── 새 섬(11~20) 10단계 균형 미션 ───────────────────────── */
+  function missionKey(track, islandId, stage) { return track + ":" + islandId + ":" + stage; }
+
+  function missionBarHTML() {
+    var m = state.mission;
+    if (!m || !m.key || m.track !== state.track) return "";
+    var isl = ISL.list[m.islandIdx];
+    var def = ISL.missionFor(m.track, m.islandIdx, m.stage);
+    if (!isl || !def) return "";
+    var done = !!(state.missions && state.missions[m.key]);
+    var need = def.need || 3;
+    var got = done ? need : Math.min(need, m.got || 0);
+    var pct = Math.round((got / need) * 100);
+    return '<div class="mission-bar' + (done ? " done" : "") + '" role="status" aria-live="polite">' +
+      '<div class="mission-bar-top">' +
+        '<div class="mission-bar-main">' +
+          '<span class="mission-bar-kicker">🏝️ ' + isl.emoji + " " + isl.name + " · " + m.stage + "단계 미션</span>" +
+          '<span class="mission-bar-name">' + def.icon + " " + def.label + "</span>" +
+        "</div>" +
+        '<div class="mission-bar-prog">' + (done ? "✅ 완성한 미션 복습 중" : def.unit + " <b>" + got + "</b> / " + need) + "</div>" +
+        '<button type="button" class="pil mission-bar-x" data-act="stopMission" aria-label="미션 그만두기">✕</button>' +
+      "</div>" +
+      '<div class="mission-bar-track"><span style="width:' + pct + '%"></span></div>' +
+    "</div>";
+  }
+  function updateMissionBar() {
+    var w = $("missionBarWrap");
+    if (w) w.innerHTML = missionBarHTML();
+    else render();
+  }
+
+  function celebrateMission(track, islandIdx, stage, def) {
+    var isl = ISL.list[islandIdx];
+    var p = islandProgress(track);
+    var done = p.list[islandIdx].complete;
+    var msg;
+    if (done) {
+      msg = islandIdx < ISL.COUNT - 1
+        ? isl.name + " 완성! 다음 섬 " + ISL.list[islandIdx + 1].name + "이 열렸어요!"
+        : isl.name + " 완성! 드디어 " + ISL.COUNT + "개 섬을 모두 채웠어요!";
+    } else {
+      msg = isl.emoji + " " + isl.name + " " + stage + "/" + isl.zones.length + " · " + def.label + " 미션 완료!";
+    }
+    if (state.islands && state.islands.sel) state.islands.sel[track] = islandIdx;
+    showCelebrate(msg, isl.id, stage, done, done ? "🎉 섬 완성!" : "✅ 미션 완료!");
+    chimeUnlock();
+  }
+
+  /* 퀴즈 정답 · 세로셈 풀이 · 실험실 활동이 "지금 하는 미션"과 맞으면 진행도 +1 */
+  function missionEvent(track, tags) {
+    var m = state.mission;
+    if (!m || !m.key || m.track !== track) return;
+    if (state.missions && state.missions[m.key]) return; /* 이미 완성한 미션 복습은 기록 그대로 */
+    var def = ISL.missionFor(track, m.islandIdx, m.stage);
+    if (!def) return;
+    var list = Array.isArray(tags) ? tags : [tags];
+    var hit = false;
+    list.forEach(function (t) { if (def.match && def.match.indexOf(t) >= 0) hit = true; });
+    if (!hit) return;
+    var now = Date.now();
+    if (m.at && now - m.at < 200) return; /* 같은 동작이 순식간에 두 번 들어와도 한 번만 */
+    var need = def.need || 3;
+    m.got = Math.min(need, (m.got || 0) + 1);
+    m.at = now;
+    if (m.got >= need) {
+      if (!state.missions) state.missions = {};
+      state.missions[m.key] = { at: now, track: track, islandId: m.islandId, stage: m.stage, id: def.id };
+      state.mission = null;
+      save();
+      updateMissionBar();
+      celebrateMission(track, m.islandIdx, m.stage, def);
+      return;
+    }
+    save();
+    updateMissionBar();
+  }
+
+  function startMission(track, islandIdx, stage) {
+    var isl = ISL.list[islandIdx];
+    if (!isl || islandIdx < ISL.OLD_COUNT) return;
+    var p = islandProgress(track);
+    var info = p.list[islandIdx];
+    if (!info || !info.unlocked) {
+      var prev = p.list[islandIdx - 1];
+      toast(prev ? "아직 잠긴 섬이에요! " + prev.def.name + "을 " + prev.count + "/" + prev.count + " 채우면 열려요" : "아직 잠긴 섬이에요!");
+      return;
+    }
+    var def = ISL.missionFor(track, islandIdx, stage);
+    if (!def) return;
+    var key = missionKey(track, isl.id, stage);
+    var done = !!(state.missions && state.missions[key]);
+    if (!state.mission || state.mission.key !== key) {
+      state.mission = { key: key, track: track, islandIdx: islandIdx, islandId: isl.id, stage: stage, got: 0, at: 0 };
+    }
+    state.track = track;
+    var r = def.route || {};
+    if (r.module === "g3-vert-wrong" && !(state.wrongBank && state.wrongBank.length) && r.fallback) r = r.fallback;
+    if (r.tab === "lab") {
+      if (track === "basic") {
+        state.basicLab = r.module;
+        state.basicParams = r.params || null;
+      } else {
+        state.g3Topic = G3_MODULES[r.topic] ? r.topic : "vert";
+        state.g3Modules[state.g3Topic] = r.module;
+        state.g3Params = r.params || null;
+      }
+      state.tab = "lab";
+      labRuntime.id = null;
+      labRuntime.sig = null;
+    } else {
+      if (track === "basic") {
+        state.quiz.basicMode = r.quizMode || "teenAdd";
+      } else {
+        state.quiz.g3Topic = r.quizTopic || "mul";
+      }
+      state.tab = "quiz";
+      quizRuntime.key = null;
+      quizRuntime.q = null;
+    }
+    save();
+    render();
+    window.scrollTo(0, 0);
+    toast("🎯 " + isl.emoji + " " + isl.name + " " + stage + "단계 미션 시작! " + def.icon + " " + def.label + (done ? " (복습)" : " — " + def.unit + " " + (def.need || 3) + "개 모으면 완성!"));
   }
 
   /* 30일 진도 · 퀴즈 상단에 붙는 작은 섬 미리보기 카드 */
@@ -382,22 +538,27 @@
     var p = islandProgress(track);
     var cur = p.list[Math.min(p.cur, p.list.length - 1)];
     var def = cur.def;
-    var filled = cur.complete ? 6 : cur.filled;
-    if (p.completeAll) filled = 6;
-    var pct = Math.round((p.steps / ISL.TOTAL) * 100);
+    var cnt = cur.count;
+    var filled = cur.complete ? cnt : cur.filled;
+    if (p.completeAll) filled = cnt;
+    var pct = cnt ? Math.round((filled / cnt) * 100) : 0;
+    var isNew = cur.idx >= ISL.OLD_COUNT;
     var zoneDots = "";
-    for (var i = 0; i < 6; i++) {
+    for (var i = 0; i < cnt; i++) {
       zoneDots += '<span class="strip-zone' + (i < filled ? " on" : "") + (i === filled && !cur.complete ? " next" : "") + '"></span>';
     }
     var status;
     if (p.completeAll) status = "🎉 " + ISL.COUNT + "개 섬 모두 완성!";
     else if (cur.complete) status = "다음 섬 " + p.list[Math.min(ISL.COUNT - 1, cur.idx + 1)].def.name + "이 열렸어요!";
-    else status = "다음 구역: " + def.zones[filled] + " · 30일 체크 1칸 또는 퀴즈 정답 5개면 열려요!";
+    else if (isNew) {
+      var mi = ISL.missionFor(track, cur.idx, filled + 1);
+      status = "다음 미션: " + mi.icon + " " + mi.label + " · 내 섬에서 단계를 누르면 바로 시작!";
+    } else status = "다음 구역: " + def.zones[filled] + " · 30일 체크 1칸 또는 퀴즈 정답 5개면 열려요!";
     return '<div class="island-strip">' +
       '<div class="island-strip-art">' + islandArtHTML(def.id, filled, { uid: "strip" + track }) + "</div>" +
       '<div class="island-strip-main">' +
         '<div class="island-strip-top"><span class="island-chip">🏝️ ' + def.emoji + " " + def.name + "</span>" +
-          '<span class="island-count">' + filled + " / 6 구역</span></div>" +
+          '<span class="island-count">' + filled + " / " + cnt + " 구역</span></div>" +
         '<div class="island-strip-zones">' + zoneDots + "</div>" +
         '<div class="island-strip-bar"><span style="width:' + pct + '%"></span></div>' +
         '<div class="island-strip-foot">' + status + (p.bonus ? ' · <b>퀴즈 보너스 ⭐' + p.bonus + "</b>" : "") + "</div>" +
@@ -427,7 +588,7 @@
     var app = $("app");
     if (!app) return;
     app.dataset.track = state.track;
-    var quizTopic = state.quiz.g3Topic === "box" ? "mul" : state.quiz.g3Topic;
+    var quizTopic = state.quiz.g3Topic === "box" ? "mul" : (state.quiz.g3Topic === "mix" ? "mul" : state.quiz.g3Topic);
     var accentKey = state.track === "basic" ? "basic" : (state.tab === "quiz" ? quizTopic : (state.tab === "days" ? (state.daysGroup === "g3div" ? "div" : state.daysGroup === "g3frac" ? "frac" : "mul") : state.g3Topic));
     app.dataset.topic = accentKey;
   }
@@ -441,7 +602,8 @@
         var m = LABS[id];
         return V.chip(m.icon + " " + m.name, "pickModule", { id: id }, state.basicLab === id);
       }).join("");
-      view.innerHTML = '<div class="panel">' +
+      view.innerHTML = '<div id="missionBarWrap">' + missionBarHTML() + "</div>" +
+        '<div class="panel">' +
         '<div class="module-pills" role="tablist" aria-label="기초 실험실 모듈">' + pills + "</div>" +
         '<div id="labMount" class="lab-mount"></div>' +
         "</div>";
@@ -461,7 +623,8 @@
         var m = LABS[id];
         return V.chip(m.icon + " " + m.name, "pickG3Module", { id: id }, mid === id);
       }).join("");
-      view.innerHTML = '<div class="panel">' +
+      view.innerHTML = '<div id="missionBarWrap">' + missionBarHTML() + "</div>" +
+        '<div class="panel">' +
         '<div class="topic-pills" role="tablist" aria-label="초3 주제">' + tHTML + "</div>" +
         '<div class="module-pills" role="tablist" aria-label="실험실 모듈">' + modPills + "</div>" +
         '<div id="labMount" class="lab-mount"></div>' +
@@ -473,7 +636,14 @@
 
   function labOpts() {
     return {
-      toast: toast, chime: chimeCorrect, pop: chimePop,
+      toast: toast,
+      chime: function () {
+        chimeCorrect();
+        if (labRuntime && labRuntime.id && LABS[labRuntime.id]) {
+          missionEvent(LABS[labRuntime.id].track || "g3", "lab:" + labRuntime.id);
+        }
+      },
+      pop: chimePop,
       state: state, save: save,
       getSteps: function () { return trackSteps("g3").steps; },
       recordVert: recordVert,
@@ -505,6 +675,13 @@
     var el = e.target.closest ? e.target.closest("[data-act]") : null;
     if (!el) return;
     var act = el.dataset.act;
+    if (act === "stopMission") {
+      state.mission = null;
+      save();
+      updateMissionBar();
+      toast("미션을 잠시 멈췄어요. 🏝️ 내 섬에서 다시 고를 수 있어요");
+      return;
+    }
     if (act === "pickModule") {
       state.basicLab = el.dataset.id;
       state.basicParams = null;
@@ -822,6 +999,13 @@
 
   /* ── 초3 퀴즈 ── */
   function genG3(topic, diff) {
+    if (topic === "mix") {
+      var pool = ["mul", "div", "frac", "box", "vert"];
+      var sub = pool[Math.floor(Math.random() * pool.length)];
+      var mq = genG3(sub, diff);
+      mq._topic = sub;
+      return mq;
+    }
     if (topic === "mul") return genMul(diff);
     if (topic === "div") return genDiv(diff);
     if (topic === "box") return genBoxG3(diff);
@@ -916,6 +1100,7 @@
       kind: "vert",
       vert: kind === "mul" ? { kind: "mul", a: a, b: b } : { kind: "div", n: n, d: d },
       id: "vert-" + Date.now() + "-" + Math.floor(Math.random() * 1e6),
+      _topic: "vert",
       stem: "📐 세로셈으로 계산해 보세요!" + (kind === "mul" ? " (곱셈)" : " (나눗셈)"),
       choices: [], answer: 0, hint: hintHTML, explain: explain
     };
@@ -1372,6 +1557,18 @@
     return "g3:" + state.quiz.g3Topic + ":" + state.quiz.g3Diff;
   }
 
+  /* 지금 푼 퀴즈가 어떤 놀이(미션)인지 표시 — 미션 진행에 쓰여요 */
+  function quizTags(q) {
+    if (state.track === "basic") return ["quiz:" + state.quiz.basicMode];
+    var topic = state.quiz.g3Topic;
+    var tags = ["quiz:" + topic];
+    if (q) {
+      if (q._topic && q._topic !== topic) tags.push("quiz:" + q._topic);
+      if (q.kind === "vert" && q.vert) tags.push("quiz:vert:" + q.vert.kind);
+    }
+    return tags;
+  }
+
   function getStats(create) {
     var key = quizKey();
     if (!state.quizStats[key] && create) {
@@ -1436,6 +1633,7 @@
           if (celebrateIfUnlocked(state.track, prevSteps)) { /* 구역 열림 축하음이 대신 울림 */ }
           else chimeCorrect();
         }
+        missionEvent(state.track, quizTags(q));
       }
     });
     quizRuntime.vertEng = eng;
@@ -1456,7 +1654,7 @@
         return V.chip(m.label, "pickBasicMode", { id: m.id }, state.quiz.basicMode === m.id);
       }).join("") + "</div>";
     } else {
-      var topics = [{ id: "mul", label: "✖️ 곱셈" }, { id: "div", label: "➗ 나눗셈" }, { id: "frac", label: "🍕 분수" }, { id: "box", label: "🔎 어떤 수 □" }, { id: "vert", label: "📐 세로셈" }];
+      var topics = [{ id: "mul", label: "✖️ 곱셈" }, { id: "div", label: "➗ 나눗셈" }, { id: "frac", label: "🍕 분수" }, { id: "box", label: "🔎 어떤 수 □" }, { id: "vert", label: "📐 세로셈" }, { id: "mix", label: "🎲 섞어서" }];
       var diffs = [{ id: "easy", label: "쉬움" }, { id: "normal", label: "보통" }, { id: "hard", label: "도전" }];
       controls = '<div class="chip-row quiz-modes">' + topics.map(function (t) {
         return V.chip(t.label, "pickG3Topic", { id: t.id }, state.quiz.g3Topic === t.id);
@@ -1510,7 +1708,8 @@
       feedback = '<div class="quiz-feedback retry">아까워요! 다시 한번 골라 볼까요? <span class="muted">(틀린 답은 다시 고를 수 없어요)</span></div>';
     }
 
-    view.innerHTML = '<div class="panel quiz-panel">' +
+    view.innerHTML = '<div id="missionBarWrap">' + missionBarHTML() + "</div>" +
+      '<div class="panel quiz-panel">' +
       islandStripHTML(state.track) +
       controls +
       statsHTML +
@@ -1532,6 +1731,13 @@
     var el = e.target.closest ? e.target.closest("[data-act]") : null;
     if (!el) return;
     var act = el.dataset.act;
+    if (act === "stopMission") {
+      state.mission = null;
+      save();
+      updateMissionBar();
+      toast("미션을 잠시 멈췄어요. 🏝️ 내 섬에서 다시 고를 수 있어요");
+      return;
+    }
     if (act === "openIslandTab") {
       state.tab = "islands";
       save();
@@ -1613,6 +1819,7 @@
         st.streak = 0;
         save();
       }
+      if (idx === q.answer) missionEvent(state.track, quizTags(q));
       renderQuiz();
     }
   }
@@ -1790,20 +1997,39 @@
     if (!p.list[sel].unlocked) sel = p.cur;
     var hero = p.list[sel];
     var def = hero.def;
-    var filled = hero.complete ? 6 : hero.filled;
+    var cnt = hero.count;
+    var isNew = sel >= ISL.OLD_COUNT;
+    var filled = hero.complete ? cnt : hero.filled;
     var fresh = !!(celebrateRuntime && celebrateRuntime.islandId === def.id && celebrateRuntime.stage === filled &&
       (Date.now() - celebrateRuntime.at < 15000));
 
     var zonesHTML = "";
-    for (var i = 0; i < 6; i++) {
-      var zState = i < filled ? "done" : (i === filled && !hero.complete ? "next" : "wait");
-      var pre = zState === "done" ? "✓ " : (zState === "next" ? "▶ " : "");
-      zonesHTML += '<div class="isl-zone ' + zState + '"><span class="isl-zone-n">' + (i + 1) + "</span>" +
-        '<span class="isl-zone-name">' + def.zones[i] + "</span>" +
-        (zState === "next" ? '<span class="isl-zone-now">다음!</span>' : "") + "</div>";
+    if (isNew) {
+      /* 11~20번 섬: 10단계 미션 보드 — 아무 단계나 눌러 그 수학 놀이로 바로 출발 */
+      var nextStage = 0;
+      for (var s = 1; s <= cnt; s++) { if (!(state.missions && state.missions[missionKey(track, def.id, s)])) { nextStage = s; break; } }
+      for (var z = 1; z <= cnt; z++) {
+        var mi = ISL.missionFor(track, sel, z);
+        var mdone = !!(state.missions && state.missions[missionKey(track, def.id, z)]);
+        var isNext = z === nextStage;
+        var mcls = "isl-zone isl-mission " + (mdone ? "done" : (isNext ? "next" : "wait"));
+        zonesHTML += '<button type="button" class="' + mcls + '" data-act="startMission" data-idx="' + sel + '" data-stage="' + z + '" aria-label="' + z + "단계 " + mi.label + (mdone ? " 완료" : "") + '">' +
+          '<span class="isl-zone-n">' + z + "</span>" +
+          '<span class="isl-mission-icon" aria-hidden="true">' + mi.icon + "</span>" +
+          '<span class="isl-zone-name">' + mi.label + "</span>" +
+          (mdone ? '<span class="isl-zone-tick" aria-hidden="true">✓</span>' : (isNext ? '<span class="isl-zone-now">다음!</span>' : '<span class="isl-zone-go" aria-hidden="true">▶</span>')) +
+          "</button>";
+      }
+    } else {
+      for (var i = 0; i < cnt; i++) {
+        var zState = i < filled ? "done" : (i === filled && !hero.complete ? "next" : "wait");
+        zonesHTML += '<div class="isl-zone ' + zState + '"><span class="isl-zone-n">' + (i + 1) + "</span>" +
+          '<span class="isl-zone-name">' + def.zones[i] + "</span>" +
+          (zState === "next" ? '<span class="isl-zone-now">다음!</span>' : "") + "</div>";
+      }
     }
 
-    var pct = Math.round((filled / 6) * 100);
+    var pct = cnt ? Math.round((filled / cnt) * 100) : 0;
     var nextInfo;
     if (hero.complete) {
       if (sel < ISL.COUNT - 1) {
@@ -1813,14 +2039,19 @@
         nextInfo = "🎉 " + def.name + " 완성! " + ISL.COUNT + "개 섬을 모두 채웠어요!";
       }
     } else if (!hero.unlocked) {
-      nextInfo = "앞 섬을 6/6 채우면 열려요! (지금 " + p.steps + " / " + ISL.TOTAL + " 구역)";
+      var prev = p.list[sel - 1];
+      nextInfo = "앞 섬 " + (prev ? "<b>" + prev.def.name + "</b>을 " + prev.count + "/" + prev.count : "") + " 채우면 열려요! (지금 " + p.steps + " / " + ISL.TOTAL + " 구역)";
+    } else if (isNew) {
+      var nm = ISL.missionFor(track, sel, filled + 1);
+      nextInfo = "다음 미션: <b>" + nm.icon + " " + nm.label + "</b> — 아래 1~10단계 중 아무 단계나 눌러 바로 시작! " + nm.unit + " " + (nm.need || 3) + "개를 모으면 그 단계가 열려요.";
     } else {
       nextInfo = "다음 구역: <b>" + def.zones[filled] + "</b> — 30일 진도 1칸을 체크하거나 퀴즈·세로셈을 처음부터 5개 맞히면 열려요!";
     }
 
     var cards = p.list.map(function (it) {
-      var f = it.complete ? 6 : it.filled;
-      var stateLabel = it.complete ? "✓ 완성 6 / 6" : (it.unlocked ? (f > 0 ? f + " / 6 구역" : "아직 0 / 6") : "🔒 잠김");
+      var c2 = it.count;
+      var f = it.complete ? c2 : it.filled;
+      var stateLabel = it.complete ? "✓ 완성 " + c2 + " / " + c2 : (it.unlocked ? (f > 0 ? f + " / " + c2 + " 구역" : "아직 0 / " + c2) : "🔒 잠김");
       var cardFresh = !!(celebrateRuntime && celebrateRuntime.islandId === it.def.id && celebrateRuntime.stage === f &&
         (Date.now() - celebrateRuntime.at < 15000));
       var cls = "island-card" + (it.idx === sel ? " selected" : "") + (it.complete ? " complete" : "") + (it.unlocked ? "" : " locked");
@@ -1838,20 +2069,21 @@
     view.innerHTML = '<div class="panel islands-panel">' +
       '<div class="islands-head">' +
         '<div class="islands-head-txt"><h2>🏝️ ' + trackLabel + " 블록 섬 컬렉션</h2>" +
-          "<p>30일 진도 1칸 = 블록 1구역! 퀴즈·세로셈 연습을 처음부터 맞히면 5개마다 보너스 1구역이에요.</p></div>" +
+          "<p>1~10번 섬은 30일 진도 1칸 · 퀴즈 정답 5개마다 1구역! 새 섬 11~20번은 10단계 미션을 골고루 풀며 한 칸씩 열려요.</p></div>" +
         '<div class="islands-score"><b>' + p.steps + "</b><span>/ " + ISL.TOTAL + " 구역</span></div>" +
       "</div>" +
       '<div class="island-hero">' +
         '<div class="island-hero-art">' + islandArtHTML(def.id, filled, { uid: "hero" + track + def.id, pop: fresh }) + "</div>" +
         '<div class="island-hero-info">' +
           '<div class="island-hero-title"><span class="island-hero-name">' + def.emoji + " " + def.name + "</span>" +
-            '<span class="island-hero-stage">' + filled + " / 6 구역</span></div>" +
+            '<span class="island-hero-stage">' + filled + " / " + cnt + " 구역</span></div>" +
           '<div class="island-hero-tagline">' + def.tagline + "</div>" +
-          '<div class="isl-zones">' + zonesHTML + "</div>" +
-          '<div class="island-hero-bar" role="progressbar" aria-valuemin="0" aria-valuemax="6" aria-valuenow="' + filled + '"><span style="width:' + pct + '%"></span></div>' +
+          (isNew ? '<div class="isl-mission-hint">👇 단계를 누르면 그 수학 놀이가 바로 열려요!</div>' : "") +
+          '<div class="isl-zones' + (isNew ? " isl-zones-mission" : "") + '">' + zonesHTML + "</div>" +
+          '<div class="island-hero-bar" role="progressbar" aria-valuemin="0" aria-valuemax="' + cnt + '" aria-valuenow="' + filled + '"><span style="width:' + pct + '%"></span></div>' +
           '<div class="island-hero-next">' + nextInfo + "</div>" +
-          '<div class="island-hero-meta">30일 체크 <b>' + p.days + '</b>칸 · 퀴즈 정답 <b>' + p.correct + "</b>개(보너스 ⭐" + p.bonus + ")" +
-            ' <button type="button" class="btn island-go-days" data-act="islandGoDays">📅 30일 진도에서 채우기</button></div>' +
+          '<div class="island-hero-meta">30일 체크 <b>' + p.days + '</b>칸 · 퀴즈 정답 <b>' + p.correct + "</b>개(보너스 ⭐" + p.bonus + ")" + (p.stamps ? " · 미션 <b>" + p.stamps + "</b>개" : "") +
+            (isNew ? "" : ' <button type="button" class="btn island-go-days" data-act="islandGoDays">📅 30일 진도에서 채우기</button>') + "</div>" +
         "</div>" +
       "</div>" +
       '<div class="island-grid" role="list" aria-label="섬 ' + ISL.COUNT + '개">' + cards + "</div>" +
@@ -1863,11 +2095,16 @@
     var el = e.target.closest ? e.target.closest("[data-act]") : null;
     if (!el) return;
     var act = el.dataset.act;
+    if (act === "startMission") {
+      startMission(state.track, Number(el.dataset.idx), Number(el.dataset.stage));
+      return;
+    }
     if (act === "pickIsland") {
       var idx = Number(el.dataset.idx);
       var p = islandProgress(state.track);
       if (!p.list[idx] || !p.list[idx].unlocked) {
-        toast("아직 잠긴 섬이에요! 앞 섬을 6/6 채우면 열려요");
+        var prev = p.list[idx - 1];
+        toast(prev ? "아직 잠긴 섬이에요! " + prev.def.name + "을 " + prev.count + "/" + prev.count + " 채우면 열려요" : "아직 잠긴 섬이에요!");
         return;
       }
       state.islands.sel[state.track] = idx;
@@ -2007,6 +2244,13 @@
       });
       if (state.myProblems.length > 12) state.myProblems = state.myProblems.slice(0, 12);
     }
+    /* 새 섬 10단계 미션 완성 표시도 기기끼리 합쳐요 (기존 기록은 그대로) */
+    if (remote.missions && typeof remote.missions === "object") {
+      if (!state.missions) state.missions = {};
+      Object.keys(remote.missions).forEach(function (k) {
+        if (remote.missions[k] && !state.missions[k]) { state.missions[k] = remote.missions[k]; changed = true; }
+      });
+    }
     return changed;
   }
 
@@ -2055,7 +2299,8 @@
             wrongBank: state.wrongBank || [],
             comboBest: state.comboBest || {},
             myProblems: state.myProblems || [],
-            islands: { basic: trackSteps("basic"), g3: trackSteps("g3") }
+            islands: { basic: trackSteps("basic"), g3: trackSteps("g3") },
+            missions: state.missions || {}
           })
         }).then(function (res2) {
           if (!res2.ok) throw new Error("HTTP " + res2.status);

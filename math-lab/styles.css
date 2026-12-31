@@ -855,6 +855,39 @@ button.tf-dot:hover { filter: brightness(1.06); }
 .island-card.selected .island-card-state { color: var(--accent-ink); }
 .island-foot-note { font-size: 12px; color: var(--muted); text-align: center; line-height: 1.5; }
 
+/* ── 새 섬(11~20번) 10단계 미션 칩 · 미션 바 ── */
+.isl-mission-hint {
+  align-self: flex-start; padding: 4px 10px; border-radius: 10px;
+  background: var(--accent-soft); color: var(--accent-ink); font-size: 12.5px; font-weight: 800;
+}
+button.isl-zone { width: 100%; border: 1.5px solid transparent; cursor: pointer; font-family: inherit; text-align: left; }
+button.isl-zone.wait { background: #F5EFE4; color: #6f6878; }
+button.isl-zone.wait:hover { background: #EFE7D8; }
+button.isl-zone.next { background: #FFF2BF; color: #7a5200; border: 1.5px dashed #E3B03A; }
+button.isl-zone.next .isl-zone-n { background: #FFB020; color: white; }
+button.isl-zone.done { background: var(--green-soft); color: var(--green-ink); }
+.isl-mission-icon { font-size: 14px; line-height: 1; flex-shrink: 0; }
+.isl-mission .isl-zone-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.isl-zone-tick { margin-left: auto; color: var(--green-ink); font-weight: 900; font-size: 12.5px; }
+.isl-zone-go { margin-left: auto; font-size: 10px; color: #a39cab; }
+
+.mission-bar {
+  margin-bottom: 10px; padding: 9px 12px 8px; border-radius: 16px;
+  background: linear-gradient(135deg, #FFF6DC 0%, #FFEFEF 100%); border: 1.5px solid #FFD37A;
+}
+.mission-bar.done { background: linear-gradient(135deg, #EAFBF3 0%, #F4FBF7 100%); border-color: #A9E4C8; }
+.mission-bar-top { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.mission-bar-main { display: flex; flex-direction: column; gap: 1px; min-width: 0; flex: 1 1 160px; }
+.mission-bar-kicker { font-size: 11.5px; font-weight: 800; color: #8A6A2E; }
+.mission-bar-name { font-size: 14.5px; font-weight: 900; color: #3b3550; }
+.mission-bar-prog { font-size: 12.5px; font-weight: 800; color: #7A5200; white-space: nowrap; }
+.mission-bar.done .mission-bar-prog { color: var(--green-ink); }
+.mission-bar-prog b { font-size: 15px; }
+.mission-bar-x { min-height: 32px; padding: 4px 10px; font-size: 12px; border-radius: 10px; }
+.mission-bar-track { height: 6px; margin-top: 6px; border-radius: 999px; background: #F0E3C4; overflow: hidden; }
+.mission-bar-track span { display: block; height: 100%; border-radius: 999px; background: linear-gradient(90deg, #FFB020, #FF7A59); transition: width .3s ease; }
+.mission-bar.done .mission-bar-track span { background: var(--green); }
+
 /* ── 축하 배너 ── */
 .celebrate {
   position: fixed; top: calc(12px + env(safe-area-inset-top)); left: 50%;
